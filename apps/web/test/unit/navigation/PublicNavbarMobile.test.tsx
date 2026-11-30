@@ -31,6 +31,16 @@ describe('PublicNavbar mobile', () => {
     vi.restoreAllMocks();
     setAccessToken('mock-access-token');
     useUIStore.setState({ theme: 'dark' });
+    Object.defineProperty(window, 'scrollY', {
+      value: 0,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'innerWidth', {
+      value: 390,
+      writable: true,
+      configurable: true,
+    });
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url =
         typeof input === 'string'
@@ -161,8 +171,8 @@ describe('PublicNavbar mobile', () => {
     expect(popover).toBeInTheDocument();
     expect(popover.className).toContain('rounded-2xl');
     expect(popover.className).toContain('w-full');
-    expect(popover.parentElement?.className).toContain('px-8');
-    expect(popover.parentElement?.className).toContain('md:px-16');
+    expect(popover.parentElement?.className).toContain('top-full');
+    expect(popover.parentElement?.className).toContain('mt-2');
     expect(
       popover.querySelector('input[aria-label="Search series catalog"]')
     ).toBeInTheDocument();
@@ -194,6 +204,38 @@ describe('PublicNavbar mobile', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => {
       expect(screen.queryByTestId('search-popover')).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps mobile drawer and search popover working cleanly in scrolled pill state', async () => {
+    Object.defineProperty(window, 'scrollY', {
+      value: 100,
+      configurable: true,
+    });
+    await renderAt('/');
+
+    const surface = screen.getByTestId('public-navbar-surface');
+    expect(surface.dataset.scrolled).toBe('true');
+    expect(surface.className).toContain('rounded-full');
+    expect(surface.className).toContain('mx-3');
+
+    // Open search popover in pill mode
+    fireEvent.click(screen.getByTestId('search-toggle'));
+    const popover = await screen.findByTestId('search-popover');
+    expect(popover.parentElement?.className).toContain('top-full');
+    expect(popover.parentElement?.className).toContain('mt-2');
+    fireEvent.click(screen.getByTestId('search-toggle'));
+
+    // Open mobile drawer while scrolled and verify fixed viewport backdrop + close
+    fireEvent.click(screen.getByTestId('mobile-menu-button'));
+    const drawer = await screen.findByTestId('mobile-drawer');
+    expect(drawer).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-drawer-backdrop').className).toContain(
+      'fixed'
+    );
+    fireEvent.click(screen.getByTestId('mobile-drawer-close'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('mobile-drawer')).not.toBeInTheDocument();
     });
   });
 });
