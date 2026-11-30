@@ -264,7 +264,8 @@ describe('SeriesHeroBanner cinematic layout', () => {
     // Synopsis hidden on mobile, line-clamped on desktop
     const synopsis = screen.getByTestId('hero-synopsis');
     expect(synopsis).toHaveTextContent('A thrilling series synopsis');
-    expect(synopsis).toHaveClass('hidden', 'md:line-clamp-3');
+    expect(synopsis).toHaveClass('line-clamp-2', 'md:line-clamp-3');
+    expect(synopsis).not.toHaveClass('hidden');
 
     // Chunky shared-primitive green play CTA, full-width on mobile
     const play = screen.getByTestId('hero-play');
@@ -470,5 +471,52 @@ describe('SeriesHeroBanner cinematic layout', () => {
     );
 
     expect(screen.getByTestId('hero-play')).not.toHaveClass('ring-2');
+  });
+
+  it('does not render Read more button when synopsis does not overflow', () => {
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(60);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60);
+
+    render(
+      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
+    );
+
+    expect(screen.queryByTestId('hero-read-more')).not.toBeInTheDocument();
+  });
+
+  it('renders Read more when synopsis overflows, opens full description dialog, and closes it', () => {
+    const longDescription =
+      'An epic tale spanning many kingdoms and centuries of conflict. '.repeat(
+        10
+      );
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(140);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(64);
+
+    render(
+      <SeriesHeroBanner
+        series={{ ...baseSeries, description: longDescription }}
+        onPlay={onPlay}
+        onBack={onBack}
+      />
+    );
+
+    const readMore = screen.getByTestId('hero-read-more');
+    expect(readMore).toHaveTextContent(/read more/i);
+    expect(readMore).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(readMore).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(readMore);
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent('Test Series');
+    expect(dialog).toHaveTextContent(longDescription.trim());
+    expect(readMore).toHaveAttribute('aria-expanded', 'true');
+
+    const closeBtn = screen.getByRole('button', { name: /close/i });
+    fireEvent.click(closeBtn);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(readMore).toHaveAttribute('aria-expanded', 'false');
   });
 });

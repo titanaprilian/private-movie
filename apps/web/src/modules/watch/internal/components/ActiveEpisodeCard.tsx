@@ -1,4 +1,5 @@
 import { ChunkyCard } from '@/components/ui/chunky-card';
+import { ExpandableDescription } from './ExpandableDescription';
 import type { ActiveEpisodeCardProps } from '../types';
 
 export function ActiveEpisodeCard({
@@ -8,6 +9,14 @@ export function ActiveEpisodeCard({
   formattedDuration,
   onBackToOverview,
 }: ActiveEpisodeCardProps) {
+  const episodeHeading =
+    activeEpisode.order !== undefined && activeEpisode.order !== null
+      ? `EP ${activeEpisode.order} — ${activeEpisode.title}`
+      : activeEpisode.title;
+  const dialogSubtitle = [activeSeasonTitle, formattedDuration]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <ChunkyCard
       data-testid="active-episode-overview"
@@ -24,9 +33,7 @@ export function ActiveEpisodeCard({
 
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 flex-wrap">
         <h2 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight text-[var(--ink)] leading-snug">
-          {activeEpisode.order !== undefined && activeEpisode.order !== null
-            ? `EP ${activeEpisode.order} — ${activeEpisode.title}`
-            : activeEpisode.title}
+          {episodeHeading}
         </h2>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -50,9 +57,19 @@ export function ActiveEpisodeCard({
       </div>
 
       {activeEpisode.description ? (
-        <p className="text-sm sm:text-base leading-relaxed text-[var(--muted)] max-w-4xl pt-1">
-          {activeEpisode.description}
-        </p>
+        <div className="flex flex-col items-start gap-1 max-w-4xl pt-1">
+          <ExpandableDescription
+            text={activeEpisode.description}
+            clampClassName="line-clamp-4"
+            textClassName="text-sm sm:text-base leading-relaxed text-[var(--muted)]"
+            buttonClassName="text-[var(--blue)] hover:text-[var(--blue-dark)]"
+            dialogTitle={episodeHeading}
+            dialogSubtitle={dialogSubtitle || undefined}
+            textTestId="active-episode-description"
+            buttonTestId="active-episode-read-more"
+            dialogTestId="active-episode-description-dialog"
+          />
+        </div>
       ) : (
         <p className="text-sm sm:text-base italic text-[var(--muted)]/60 pt-1">
           No description available for this episode.

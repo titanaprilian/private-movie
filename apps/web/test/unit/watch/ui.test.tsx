@@ -604,6 +604,55 @@ describe('SeriesWatchView', () => {
       expect(screen.getByTestId('hero-artwork')).toBeInTheDocument();
     });
 
+    it('opens Read more dialog for overflowing ActiveEpisodeCard description and hides it when short', async () => {
+      const longEpisodeDescription =
+        'A very long episode summary that exceeds four lines of clamped text. '.repeat(
+          10
+        );
+      const longSeries: WatchSeriesDetails = {
+        ...mockSeries,
+        seasons: [
+          {
+            ...mockSeries.seasons[0],
+            episodes: [
+              {
+                ...mockSeries.seasons[0].episodes[0],
+                description: longEpisodeDescription,
+              },
+            ],
+          },
+        ],
+      };
+
+      const scrollSpy = vi
+        .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+        .mockReturnValue(160);
+      const clientSpy = vi
+        .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+        .mockReturnValue(80);
+
+      const { user } = renderWithProviders(
+        <SeriesWatchView series={longSeries} initialEpisodeId="ep-1" />
+      );
+
+      const readMore = screen.getByTestId('active-episode-read-more');
+      expect(readMore).toHaveTextContent(/read more/i);
+
+      await user.click(readMore);
+
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toBeInTheDocument();
+      expect(dialog).toHaveTextContent('EP 1 — Episode One');
+      expect(dialog).toHaveTextContent('Season 1');
+      expect(dialog).toHaveTextContent(longEpisodeDescription.trim());
+
+      await user.click(screen.getByRole('button', { name: /close/i }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      scrollSpy.mockRestore();
+      clientSpy.mockRestore();
+    });
+
     it('renders vertical episode list in Player Mode with index numbers, thumbnails, titles, and descriptions', () => {
       renderWithProviders(
         <SeriesWatchView series={mockSeries} initialEpisodeId="ep-1" />
