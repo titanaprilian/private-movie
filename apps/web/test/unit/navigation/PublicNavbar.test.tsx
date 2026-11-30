@@ -62,6 +62,16 @@ describe('PublicNavbar component', () => {
     setAccessToken('mock-access-token');
     useUIStore.setState({ theme: 'dark' });
     requestedUrls = [];
+    Object.defineProperty(window, 'scrollY', {
+      value: 0,
+      writable: true,
+      configurable: true,
+    });
+    Object.defineProperty(window, 'innerWidth', {
+      value: 1024,
+      writable: true,
+      configurable: true,
+    });
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url =
@@ -121,16 +131,14 @@ describe('PublicNavbar component', () => {
     expect(logo.getAttribute('src')).toContain('/assets/logo-full.png');
     const navbar = screen.getByTestId('public-navbar');
     expect(navbar.className).toContain('h-[76px]');
-    expect(navbar.className).toContain('sticky');
+    expect(navbar.className).toContain('fixed');
     expect(navbar.className).toContain('top-0');
     expect(navbar.className).toContain('z-50');
-    expect(navbar.className).toContain('backdrop-blur-md');
-    expect(navbar.className).toContain('bg-[var(--bg)]/90');
-    const container = navbar.querySelector('div');
-    expect(container?.className).toContain('px-8');
-    expect(container?.className).toContain('md:px-16');
-    expect(container?.className).toContain('w-full');
-    expect(container?.className).not.toContain('max-w-7xl');
+    const surface = screen.getByTestId('public-navbar-surface');
+    expect(surface.className).toContain('backdrop-blur-sm');
+    expect(surface.className).toContain('bg-[var(--bg)]/75');
+    expect(surface.className).toContain('w-full');
+    expect(surface.className).not.toContain('max-w-7xl');
   });
 
   it('uses the dark logo variant in light mode', async () => {
@@ -254,5 +262,172 @@ describe('PublicNavbar component', () => {
       },
       { timeout: 1500 }
     );
+  });
+
+  it('morphs into a floating pill with hysteresis and reduced-motion support on scroll', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/'] });
+    const router = createRouter({ routeTree, history });
+
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const surface = await screen.findByTestId('public-navbar-surface');
+    expect(surface.dataset.scrolled).toBe('false');
+    expect(surface.className).toContain('motion-reduce:transition-none');
+    expect(surface.className).toContain('duration-200');
+    expect(surface.className).not.toContain('rounded-full');
+
+    // Scroll into hysteresis band (30px) from top: should stay in top state
+    Object.defineProperty(window, 'scrollY', { value: 30, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(surface.dataset.scrolled).toBe('false');
+    });
+
+    // Scroll past enter threshold (> 48px): enters pill state
+    Object.defineProperty(window, 'scrollY', { value: 60, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(surface.dataset.scrolled).toBe('true');
+    });
+    expect(surface.className).toContain('rounded-full');
+    expect(surface.className).toContain('max-w-5xl');
+    expect(surface.className).toContain('bg-[var(--surface)]/95');
+    expect(surface.className).toContain('shadow-xl');
+
+    // Scroll back into hysteresis band (35px): stays in pill state
+    Object.defineProperty(window, 'scrollY', { value: 35, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(surface.dataset.scrolled).toBe('true');
+    });
+
+    // Scroll below exit threshold (< 20px): exits pill state
+    Object.defineProperty(window, 'scrollY', { value: 10, configurable: true });
+    fireEvent.scroll(window);
+    await waitFor(() => {
+      expect(surface.dataset.scrolled).toBe('false');
+    });
+  });
+
+  it('initializes synchronously in pill state when mounted mid-page', async () => {
+    Object.defineProperty(window, 'scrollY', {
+      value: 150,
+      configurable: true,
+    });
+    const history = createMemoryHistory({ initialEntries: ['/'] });
+    const router = createRouter({ routeTree, history });
+
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const surface = await screen.findByTestId('public-navbar-surface');
+    expect(surface.dataset.scrolled).toBe('true');
+    expect(surface.className).toContain('rounded-full');
+  });
+
+  it('collapses overflow bigGenres into a More Radix Popover in pill mode and highlights active overflow genre', async () => {
+    const manyBigGenres = [
+      {
+        id: 'g-1',
+        name: 'Animation',
+        slug: 'animation',
+        isBigGenre: true,
+        displayOrder: 1,
+      },
+      {
+        id: 'g-2',
+        name: 'Korean Drama',
+        slug: 'korean-drama',
+        isBigGenre: true,
+        displayOrder: 2,
+      },
+      {
+        id: 'g-3',
+        name: 'Chinese Drama',
+        slug: 'chinese-drama',
+        isBigGenre: true,
+        displayOrder: 3,
+      },
+      {
+        id: 'g-4',
+        name: 'Thai Drama',
+        slug: 'thai-drama',
+        isBigGenre: true,
+        displayOrder: 4,
+      },
+      {
+        id: 'g-5',
+        name: 'Japanese Drama',
+        slug: 'japanese-drama',
+        isBigGenre: true,
+        displayOrder: 5,
+      },
+      {
+        id: 'g-6',
+        name: 'Western Series',
+        slug: 'western-series',
+        isBigGenre: true,
+        displayOrder: 6,
+      },
+    ];
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      if (url.includes('/api/genres') || url.includes('/genres')) {
+        return new Response(JSON.stringify({ data: manyBigGenres }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(
+        JSON.stringify({
+          data: {
+            hero: null,
+            rows: [],
+            series: [],
+            meta: { total: 0, page: 1, limit: 10 },
+          },
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }
+      );
+    });
+
+    Object.defineProperty(window, 'scrollY', {
+      value: 120,
+      configurable: true,
+    });
+    const history = createMemoryHistory({
+      initialEntries: ['/genres/western-series'],
+    });
+    const router = createRouter({ routeTree, history });
+
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const moreTrigger = await screen.findByTestId('nav-more-trigger');
+    expect(moreTrigger).toBeInTheDocument();
+    expect(moreTrigger.className).toContain('text-[#1cb0f6]');
+
+    // First 5 genres visible inline, 6th genre inside More popover
+    expect(screen.getByRole('link', { name: 'Animation' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Japanese Drama' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Western Series' })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(moreTrigger);
+    const overflowLink = await screen.findByRole('link', {
+      name: 'Western Series',
+    });
+    expect(overflowLink).toBeInTheDocument();
+    expect(overflowLink.className).toContain('text-[#1cb0f6]');
   });
 });
