@@ -174,9 +174,9 @@
         </p>
         <h1>Multi-Tier Orchestration &amp; Agent Workflow</h1>
         <p class="subtitle">
-          End-to-end lifecycle across Operator, Orchestrator, Worker pane, and
-          Delegated Subagents. Requirements are settled through batched grilling
-          before poteto-mode coordinates coding and verification.
+          End-to-end lifecycle across Operator, Orchestrator, Worker session,
+          and Delegated Subagents. Requirements are settled through batched
+          grilling before poteto-mode coordinates coding and verification.
         </p>
       </div>
 
@@ -344,7 +344,7 @@
             font-family="'Geist Mono', monospace"
             letter-spacing="0.12em"
           >
-            HERDR PANE
+            DELEGATED SESSION
           </text>
 
           <text
@@ -455,7 +455,7 @@
             marker-end="url(#arrow)"
           />
 
-          <!-- 9. Worker Poteto-Mode -> Orchestrator Cleanup (Elbow up-right: WORK_COMPLETE reverse prompt) -->
+          <!-- 9. Worker Poteto-Mode -> Orchestrator Cleanup (Elbow up-right: completion report) -->
           <path
             d="M 724,284 V 220 Q 724,212 732,212 H 800"
             fill="none"
@@ -501,7 +501,7 @@
             text-anchor="middle"
             letter-spacing="0.08em"
           >
-            SPAWN PANE
+            SPAWN AGENT
           </text>
 
           <!-- Label 3: FRONTIER Qs -->
@@ -730,7 +730,7 @@
               font-size="8"
               font-family="'Geist Mono', monospace"
             >
-              branch setup · open pane
+              issue intake · choose workspace
             </text>
           </g>
 
@@ -1283,12 +1283,13 @@
           <p>
             The Operator kicks off a task with the Orchestrator agent. Instead
             of writing code directly in the root workspace, the orchestrator
-            sets up an isolated worktree and opens a dedicated Herdr worker
-            pane.
+            uses an isolated worktree when the agent host can route a worker
+            into it. Otherwise, it keeps a single writer on the active
+            workspace.
           </p>
           <ul style="margin-top: 0.6rem">
             <li>
-              Worker runs <code>pstack:grilling</code> to stress-test
+              Worker uses the global <code>grilling</code> skill to stress-test
               requirements and build a decision tree.
             </li>
             <li>
@@ -1346,12 +1347,12 @@
               pushes via <code>ship.sh</code>.
             </li>
             <li>
-              Zero-polling reverse prompt (<code>WORK_COMPLETE</code>) alerts
-              the Orchestrator.
+              Worker returns a milestone report through its session; the
+              Orchestrator independently verifies merge and issue closure.
             </li>
             <li>
-              Orchestrator confirms merge, cleans up worktree, and closes the
-              worker pane.
+              Orchestrator preserves unmerged work and removes only clean,
+              integrated worktrees.
             </li>
           </ul>
         </div>

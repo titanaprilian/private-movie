@@ -13,7 +13,7 @@ Break a plan, spec, architecture design, or `/grilling` session into a set of **
 2. **One App per Ticket (`AGENTS.md`)**: Strictly observe repository boundary rules. At most one of `apps/web`, `apps/backend`, or `apps/android-tv` per ticket. Changes touching contracts (`packages/contracts`) and backend must be sequenced as the producer ticket before the web/android-tv consumer ticket.
 3. **Explicit Blocking Edges**: Map the dependency graph. Publish blocker issues first so downstream issues can reference real `#<id>` numbers in their `Blocked by` section.
 4. **Verifiable & Falsifiable (`principle-prove-it-works`)**: Every ticket must have a concrete `## Verification` section with exact commands (e.g. `bun run test:web -- -- <file>` or Playwright runbook). No ticket is accepted with vague "verify it works" prose.
-5. **No Double Grilling**: Tickets written with this format are self-contained. When ingested by `herdr-orchestrator` and `poteto-mode`, the worker takes the ticket as a whole and skips exploratory interview rounds.
+5. **No Double Grilling**: Tickets written with this format are self-contained. When ingested by the issue orchestrator and implementation workflow, treat the ticket as settled and skip exploratory interview rounds.
 
 ---
 
@@ -139,4 +139,4 @@ Capture the created issue URL and `#<id>` to link into subsequent tickets that d
 
 ### 4. Report Back
 
-Output a summary of all published tickets with clickable GitHub issue links and their dependency chain so the user or `herdr-orchestrator` can begin execution.
+Output a summary of all published tickets with clickable GitHub issue links and their dependency chain so the user or issue orchestrator can begin execution.
