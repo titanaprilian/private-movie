@@ -85,6 +85,9 @@ export function SeriesWatchView(props: SeriesWatchViewProps) {
           onNextEpisode={view.handleGoToNextEpisode}
           onReloadPlayer={view.handleReloadIframe}
           onOpenNewTab={view.handleOpenNewTab}
+          isFloatingEnabled={view.isFloatingEnabled}
+          onToggleFloating={view.toggleFloating}
+          onDisableFloating={view.disableFloating}
           isEmbedSource={view.isEmbedSource}
           activeSourceIndex={view.activeSourceIndex}
           sources={view.sources}

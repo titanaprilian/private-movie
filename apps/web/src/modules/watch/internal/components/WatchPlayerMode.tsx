@@ -23,6 +23,9 @@ export function WatchPlayerMode({
   onNextEpisode,
   onReloadPlayer,
   onOpenNewTab,
+  isFloatingEnabled,
+  onToggleFloating,
+  onDisableFloating,
   isEmbedSource,
   activeSourceIndex,
   sources,
@@ -66,6 +69,8 @@ export function WatchPlayerMode({
           onNextEpisode={onNextEpisode}
           hasPrevEpisode={hasPrevEpisode}
           onPrevEpisode={onPrevEpisode}
+          isFloatingEnabled={isFloatingEnabled}
+          onDisableFloating={onDisableFloating}
         />
         {/* Docked Player Toolbar — Semantic Grouping & Single-Row Flex Flow */}
         <WatchToolbar
@@ -75,6 +80,8 @@ export function WatchPlayerMode({
           onNextEpisode={onNextEpisode}
           onReloadPlayer={onReloadPlayer}
           onOpenNewTab={onOpenNewTab}
+          isFloatingEnabled={isFloatingEnabled}
+          onToggleFloating={onToggleFloating}
           isEmbedSource={isEmbedSource}
           activeSourceIndex={activeSourceIndex}
           sources={sources}

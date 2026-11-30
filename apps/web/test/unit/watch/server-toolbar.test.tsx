@@ -439,18 +439,24 @@ describe('Watch player toolbar Radix server selector', () => {
       ],
     };
 
-    // 1. Initial render with Direct server (2-group layout: playback on left, server docked to the right)
+    // 1. Initial render with Direct server (Float toggle in utility group, Reload/Open Tab hidden, server docked to the right)
     const { user } = renderWithProviders(
       <SeriesWatchView series={mixedSeries} initialEpisodeId="ep-1" />
     );
     const serverGroup = screen.getByTestId('controls-server-group');
+    const directUtilityGroup = screen.getByTestId('controls-utility-group');
 
     expect(serverGroup).toHaveClass('order-3', 'justify-end');
+    expect(directUtilityGroup).toHaveClass('order-2');
+    expect(screen.getByTestId('float-toggle-button')).toBeInTheDocument();
     expect(
-      screen.queryByTestId('controls-utility-group')
+      screen.queryByRole('button', { name: /reload player/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /open in new tab/i })
     ).not.toBeInTheDocument();
 
-    // 2. Switch to Embed server (3-group layout: playback on left, utilities centered, server remains docked to the right)
+    // 2. Switch to Embed server (Reload & Open Tab appear alongside Float, server remains docked to the right)
     await user.click(
       screen.getByRole('combobox', { name: /server selector/i })
     );

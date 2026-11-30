@@ -744,21 +744,20 @@ describe('SeriesWatchView', () => {
       expect(container.className).toMatch(/mx-auto/);
     });
 
-    it('positions player sticky beneath top nav with offset and centering on mobile and desktop', () => {
+    it('positions outer player container in normal flow with height-preserving aspect ratio beneath top nav', () => {
       renderWithProviders(
         <SeriesWatchView series={mockSeries} initialEpisodeId="ep-1" />
       );
 
       const container = screen.getByTestId('watch-player-container');
       expect(container).toHaveClass(
-        'sticky',
-        'top-[57px]',
-        'z-20',
+        'relative',
         'mx-auto',
-        'bg-[var(--bg)]'
+        'bg-[var(--bg)]',
+        'aspect-video'
       );
-      expect(container.className).not.toMatch(/lg:static/);
-      expect(container.className).not.toMatch(/lg:z-auto/);
+      expect(container).not.toHaveClass('sticky');
+      expect(container.className).not.toMatch(/top-\[57px\]/);
     });
 
     it('renders Prev and Next buttons with minimum 44px touch targets on mobile', () => {
