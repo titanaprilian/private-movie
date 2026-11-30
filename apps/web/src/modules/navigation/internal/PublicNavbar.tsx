@@ -1,12 +1,22 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from '@tanstack/react-router';
-import { Menu, Search, X } from 'lucide-react';
+import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { genresQueryOptions } from '@/modules/genres';
 import { CatalogSearch } from '@/modules/search';
 import { ChunkyButton } from '@/components/ui/chunky-button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import type { SeriesItem } from '@/modules/videos';
 import { useUIStore } from '@/store/uiStore';
+import {
+  PILL_VISIBLE_GENRES_LG,
+  PILL_VISIBLE_GENRES_MD,
+  useScrollPill,
+} from './useScrollPill';
 
 function useCurrentPath() {
   try {
@@ -85,6 +95,8 @@ export function PublicNavbar() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { isScrolled, isLgViewport } = useScrollPill();
 
   // Dark logo variant keeps the wordmark readable on light backgrounds.
   const theme = useUIStore((s) => s.theme);
@@ -134,6 +146,18 @@ export function PublicNavbar() {
     .filter((g) => g.isBigGenre)
     .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 
+  const visibleGenreCap =
+    isScrolled || !isLgViewport
+      ? isLgViewport
+        ? PILL_VISIBLE_GENRES_LG
+        : PILL_VISIBLE_GENRES_MD
+      : bigGenres.length;
+  const visibleBigGenres = bigGenres.slice(0, visibleGenreCap);
+  const overflowBigGenres = bigGenres.slice(visibleGenreCap);
+  const hasActiveOverflowGenre = overflowBigGenres.some(
+    (g) => pathname === `/genres/${g.slug}`
+  );
+
   // Extract genre slug if currently on a genre route (/genres/:slug)
   const genreMatch = pathname.match(/^\/genres\/([^/]+)/);
   const currentGenreSlug = genreMatch ? genreMatch[1] : undefined;
@@ -158,116 +182,190 @@ export function PublicNavbar() {
 
   return (
     <>
+      <div className="h-[76px]" aria-hidden="true" />
       <header
         data-testid="public-navbar"
-        className="sticky top-0 z-50 h-[76px] border-b-2 border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md"
+        className="fixed top-0 left-0 right-0 z-50 h-[76px] pointer-events-none"
       >
-        <div className="w-full px-8 md:px-16 h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6 sm:gap-8 min-w-0">
-            <SafeLink
-              to="/"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] rounded-full px-1 shrink-0"
-              ariaLabel="Private Movie home"
-            >
-              <img
-                src={brandLogoSrc}
-                alt="Private Movie"
-                className="h-10 w-auto"
-              />
-            </SafeLink>
+        <div
+          className="w-full"
+          style={{
+            paddingTop: isScrolled
+              ? 'calc(0.75rem + env(safe-area-inset-top, 0px))'
+              : 'env(safe-area-inset-top, 0px)',
+            paddingLeft: isScrolled
+              ? 'env(safe-area-inset-left, 0px)'
+              : undefined,
+            paddingRight: isScrolled
+              ? 'env(safe-area-inset-right, 0px)'
+              : undefined,
+          }}
+        >
+          <div
+            data-testid="public-navbar-surface"
+            data-scrolled={isScrolled ? 'true' : 'false'}
+            className={`relative pointer-events-auto transition-all duration-200 ease-out motion-reduce:transition-none ${
+              isScrolled
+                ? 'mx-3 sm:mx-6 md:mx-auto max-w-5xl h-[56px] rounded-full border-2 border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md shadow-xl px-4 sm:px-5'
+                : 'w-full h-[76px] border-b border-[var(--border)]/40 bg-[var(--bg)]/75 backdrop-blur-sm px-8 md:px-16'
+            }`}
+          >
+            <div className="w-full h-full flex items-center justify-between gap-3 sm:gap-4">
+              <div className="flex items-center gap-4 sm:gap-6 lg:gap-8 min-w-0">
+                <SafeLink
+                  to="/"
+                  className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--blue)] rounded-full px-1 shrink-0"
+                  ariaLabel="Private Movie home"
+                >
+                  <img
+                    src={brandLogoSrc}
+                    alt="Private Movie"
+                    className={`w-auto transition-all duration-200 ease-out motion-reduce:transition-none ${
+                      isScrolled ? 'h-8' : 'h-10'
+                    }`}
+                  />
+                </SafeLink>
 
-            <nav
-              aria-label="Main Navigation"
-              data-testid="desktop-nav"
-              className="hidden md:flex items-center gap-2"
-            >
-              <SafeLink to="/" className={navLinkClass(pathname === '/')}>
-                Home
-              </SafeLink>
-
-              {bigGenres.map((genre) => {
-                const targetPath = `/genres/${genre.slug}`;
-                const isActive = pathname === targetPath;
-
-                return (
-                  <SafeLink
-                    key={genre.id}
-                    to="/genres/$slug"
-                    params={{ slug: genre.slug }}
-                    className={navLinkClass(isActive)}
-                  >
-                    {genre.name}
+                <nav
+                  aria-label="Main Navigation"
+                  data-testid="desktop-nav"
+                  className="hidden md:flex items-center gap-1.5 lg:gap-2 min-w-0"
+                >
+                  <SafeLink to="/" className={navLinkClass(pathname === '/')}>
+                    Home
                   </SafeLink>
-                );
-              })}
-            </nav>
-          </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Unified circular search toggle (desktop + mobile) */}
-            <ChunkyButton
-              ref={searchToggleRef}
-              variant="outline"
-              size="icon"
-              type="button"
-              aria-label={searchOpen ? 'Close search' : 'Open search'}
-              aria-expanded={searchOpen}
-              data-testid="search-toggle"
-              onClick={() => setSearchOpen((v) => !v)}
-              className="hover:bg-[var(--yellow)] hover:border-[var(--yellow-dark)]"
-            >
-              {searchOpen ? (
-                <X width={18} height={18} aria-hidden="true" />
-              ) : (
-                <Search width={20} height={20} aria-hidden="true" />
-              )}
-            </ChunkyButton>
-            {/* Mobile menu trigger */}
-            <ChunkyButton
-              variant="outline"
-              size="icon"
-              type="button"
-              aria-label="Open menu"
-              aria-expanded={mobileMenuOpen}
-              data-testid="mobile-menu-button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden"
-            >
-              <Menu width={20} height={20} aria-hidden="true" />
-            </ChunkyButton>
+                  {visibleBigGenres.map((genre) => {
+                    const targetPath = `/genres/${genre.slug}`;
+                    const isActive = pathname === targetPath;
+
+                    return (
+                      <SafeLink
+                        key={genre.id}
+                        to="/genres/$slug"
+                        params={{ slug: genre.slug }}
+                        className={`${navLinkClass(isActive)} whitespace-nowrap`}
+                      >
+                        {genre.name}
+                      </SafeLink>
+                    );
+                  })}
+
+                  {overflowBigGenres.length > 0 && (
+                    <Popover open={moreOpen} onOpenChange={setMoreOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          data-testid="nav-more-trigger"
+                          className={`${navLinkClass(hasActiveOverflowGenre)} inline-flex items-center gap-1 whitespace-nowrap`}
+                        >
+                          <span>More</span>
+                          <ChevronDown
+                            width={14}
+                            height={14}
+                            aria-hidden="true"
+                            className={`transition-transform duration-200 motion-reduce:transition-none ${
+                              moreOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="start"
+                        sideOffset={8}
+                        data-testid="nav-more-popover"
+                        className="w-56 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-2 shadow-xl"
+                      >
+                        <div className="flex flex-col gap-1">
+                          {overflowBigGenres.map((genre) => {
+                            const targetPath = `/genres/${genre.slug}`;
+                            const isActive = pathname === targetPath;
+                            return (
+                              <SafeLink
+                                key={genre.id}
+                                to="/genres/$slug"
+                                params={{ slug: genre.slug }}
+                                onClick={() => setMoreOpen(false)}
+                                className={`${navLinkClass(isActive)} block w-full text-left`}
+                              >
+                                {genre.name}
+                              </SafeLink>
+                            );
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )}
+                </nav>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {/* Unified circular search toggle (desktop + mobile) */}
+                <ChunkyButton
+                  ref={searchToggleRef}
+                  variant="outline"
+                  size="icon"
+                  type="button"
+                  aria-label={searchOpen ? 'Close search' : 'Open search'}
+                  aria-expanded={searchOpen}
+                  data-testid="search-toggle"
+                  onClick={() => setSearchOpen((v) => !v)}
+                  className="hover:bg-[var(--yellow)] hover:border-[var(--yellow-dark)]"
+                >
+                  {searchOpen ? (
+                    <X width={18} height={18} aria-hidden="true" />
+                  ) : (
+                    <Search width={20} height={20} aria-hidden="true" />
+                  )}
+                </ChunkyButton>
+                {/* Mobile menu trigger */}
+                <ChunkyButton
+                  variant="outline"
+                  size="icon"
+                  type="button"
+                  aria-label="Open menu"
+                  aria-expanded={mobileMenuOpen}
+                  data-testid="mobile-menu-button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="md:hidden"
+                >
+                  <Menu width={20} height={20} aria-hidden="true" />
+                </ChunkyButton>
+              </div>
+            </div>
+
+            {/* Search popover dialog card */}
+            {searchOpen && (
+              <div
+                ref={searchContainerRef}
+                className="absolute top-full left-0 right-0 mt-2 z-50"
+              >
+                <div
+                  role="dialog"
+                  aria-label="Catalog search"
+                  data-testid="search-popover"
+                  className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl"
+                >
+                  <CatalogSearch
+                    genre={currentGenreSlug}
+                    onSelectSeries={handleSelectSeries}
+                    className="w-full max-w-none"
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    aria-label="Close search"
+                    data-testid="search-popover-close"
+                    onClick={closeSearch}
+                    className="sr-only"
+                  >
+                    Close search
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
-
-        {/* Search popover dialog card */}
-        {searchOpen && (
-          <div
-            ref={searchContainerRef}
-            className="absolute top-[76px] left-0 right-0 z-50 px-8 md:px-16"
-          >
-            <div
-              role="dialog"
-              aria-label="Catalog search"
-              data-testid="search-popover"
-              className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4 shadow-2xl"
-            >
-              <CatalogSearch
-                genre={currentGenreSlug}
-                onSelectSeries={handleSelectSeries}
-                className="w-full max-w-none"
-                autoFocus
-              />
-              <button
-                type="button"
-                aria-label="Close search"
-                data-testid="search-popover-close"
-                onClick={closeSearch}
-                className="sr-only"
-              >
-                Close search
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
       {/* Mobile drawer */}
