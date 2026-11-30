@@ -1,10 +1,36 @@
 import { useState } from 'react';
 import { Play, Star } from 'lucide-react';
 import { ChunkyButton } from '@/components/ui/chunky-button';
+import { ExpandableDescription } from './ExpandableDescription';
 import type { SeriesHeroBannerProps } from '../types';
 
 /** Max genres shown on mobile viewports; extras reveal on md+ screens. */
 export const WATCH_HERO_MOBILE_GENRE_CAP = 2;
+
+function formatHeroDialogSubtitle(params: {
+  formattedRating: string | null;
+  releaseYear: number | null;
+  seasonCount: number;
+  episodeCount: number;
+  genreNames: string[];
+}): string | undefined {
+  const {
+    formattedRating,
+    releaseYear,
+    seasonCount,
+    episodeCount,
+    genreNames,
+  } = params;
+  const parts = [
+    formattedRating ? `★ ${formattedRating}` : null,
+    releaseYear !== null ? String(releaseYear) : null,
+    seasonCount > 0
+      ? `${seasonCount} ${seasonCount === 1 ? 'Season' : 'Seasons'} • ${episodeCount} ${episodeCount === 1 ? 'Episode' : 'Episodes'}`
+      : null,
+    genreNames.length > 0 ? genreNames.join(' • ') : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : undefined;
+}
 
 export function SeriesHeroBanner({
   series,
@@ -62,6 +88,14 @@ export function SeriesHeroBanner({
     const numeric = Number(series.rating);
     return !Number.isNaN(numeric) ? numeric.toFixed(1) : series.rating;
   })();
+
+  const dialogSubtitle = formatHeroDialogSubtitle({
+    formattedRating,
+    releaseYear,
+    seasonCount,
+    episodeCount,
+    genreNames,
+  });
 
   return (
     <div
@@ -198,14 +232,21 @@ export function SeriesHeroBanner({
               )}
             </div>
 
-            {/* Series synopsis: hidden on mobile, line-clamped on desktop */}
+            {/* Series synopsis: 2-line clamp on mobile, 3-line clamp on desktop with Read more dialog */}
             {series.description ? (
-              <p
-                data-testid="hero-synopsis"
-                className="hidden md:line-clamp-3 text-zinc-300 text-base md:text-lg leading-relaxed max-w-2xl hero-text-shadow"
-              >
-                {series.description}
-              </p>
+              <div className="flex flex-col items-center md:items-start gap-1 max-w-2xl">
+                <ExpandableDescription
+                  text={series.description}
+                  clampClassName="line-clamp-2 md:line-clamp-3"
+                  textClassName="text-zinc-300 text-base md:text-lg leading-relaxed hero-text-shadow"
+                  buttonClassName="text-white/90 hover:text-white hero-text-shadow"
+                  dialogTitle={series.title}
+                  dialogSubtitle={dialogSubtitle || undefined}
+                  textTestId="hero-synopsis"
+                  buttonTestId="hero-read-more"
+                  dialogTestId="hero-synopsis-dialog"
+                />
+              </div>
             ) : (
               <p
                 data-testid="hero-synopsis"
