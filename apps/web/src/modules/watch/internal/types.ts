@@ -129,6 +129,12 @@ export interface AdblockDetectorResult {
   isBlocked: boolean;
 }
 
+export interface UseWatchFloatingReturn {
+  isFloatingEnabled: boolean;
+  toggleFloating: () => void;
+  disableFloating: () => void;
+}
+
 export interface UseWatchSpatialFocusOptions {
   hasSeries: boolean;
   isSpatialMode: boolean;
@@ -192,6 +198,9 @@ export interface UseSeriesWatchViewReturn {
   handleBackToOverview: () => void;
   handleReloadIframe: () => void;
   handleOpenNewTab: () => void;
+  isFloatingEnabled: boolean;
+  toggleFloating: () => void;
+  disableFloating: () => void;
 }
 
 export interface WatchPlayerFrameProps {
@@ -205,6 +214,8 @@ export interface WatchPlayerFrameProps {
   onNextEpisode?: () => void;
   hasPrevEpisode?: boolean;
   onPrevEpisode?: () => void;
+  isFloatingEnabled: boolean;
+  onDisableFloating: () => void;
 }
 
 export interface WatchToolbarProps {
@@ -214,6 +225,8 @@ export interface WatchToolbarProps {
   onNextEpisode: () => void;
   onReloadPlayer: () => void;
   onOpenNewTab: () => void;
+  isFloatingEnabled: boolean;
+  onToggleFloating: () => void;
   isEmbedSource: boolean;
   activeSourceIndex: number;
   sources: WatchVideoSource[];
@@ -275,6 +288,9 @@ export interface WatchPlayerModeProps {
   onNextEpisode: () => void;
   onReloadPlayer: () => void;
   onOpenNewTab: () => void;
+  isFloatingEnabled: boolean;
+  onToggleFloating: () => void;
+  onDisableFloating: () => void;
   isEmbedSource: boolean;
   activeSourceIndex: number;
   sources: WatchVideoSource[];

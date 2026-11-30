@@ -1,5 +1,12 @@
-import { ExternalLink, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
+import {
+  ExternalLink,
+  PictureInPicture2,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+} from 'lucide-react';
 import { ChunkyButton } from '@/components/ui/chunky-button';
+import { ChunkyTooltip } from '@/components/ui/chunky-tooltip';
 import {
   ChunkySelect,
   ChunkySelectContent,
@@ -27,6 +34,8 @@ export function WatchToolbar({
   onNextEpisode,
   onReloadPlayer,
   onOpenNewTab,
+  isFloatingEnabled,
+  onToggleFloating,
   isEmbedSource,
   activeSourceIndex,
   sources,
@@ -37,6 +46,8 @@ export function WatchToolbar({
   activeZone,
   focusIndex,
 }: WatchToolbarProps) {
+  const floatControlIndex = isEmbedSource ? 4 : 2;
+
   return (
     <div
       data-testid="watch-controls"
@@ -80,47 +91,74 @@ export function WatchToolbar({
         </ChunkyButton>
       </div>
 
-      {/* Group 2: Utility Action Buttons (Reload / Open Tab) — embed only */}
-      {isEmbedSource && (
-        <div
-          data-testid="controls-utility-group"
-          className="order-2 flex items-center justify-center shrink-0 min-w-0"
-        >
-          <div className="flex items-center gap-1.5 sm:gap-2">
-            <ChunkyButton
-              type="button"
-              variant="outline"
-              size="sm"
-              ref={(el) => {
-                if (controlsRefs) controlsRefs.current[2] = el;
-              }}
-              onClick={onReloadPlayer}
-              aria-label="Reload player"
-              title="Reload video player"
-              className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${focusRing(isSpatialMode, activeZone, focusIndex, 2)}`}
-            >
-              <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span className="hidden sm:inline">Reload</span>
-            </ChunkyButton>
+      {/* Group 2: Utility Action Buttons (Reload / Open Tab for embeds, Float toggle always) */}
+      <div
+        data-testid="controls-utility-group"
+        className="order-2 flex items-center justify-center shrink-0 min-w-0"
+      >
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {isEmbedSource && (
+            <>
+              <ChunkyButton
+                type="button"
+                variant="outline"
+                size="sm"
+                ref={(el) => {
+                  if (controlsRefs) controlsRefs.current[2] = el;
+                }}
+                onClick={onReloadPlayer}
+                aria-label="Reload player"
+                title="Reload video player"
+                className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${focusRing(isSpatialMode, activeZone, focusIndex, 2)}`}
+              >
+                <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span className="hidden sm:inline">Reload</span>
+              </ChunkyButton>
 
+              <ChunkyButton
+                type="button"
+                variant="blue"
+                size="sm"
+                ref={(el) => {
+                  if (controlsRefs) controlsRefs.current[3] = el;
+                }}
+                onClick={onOpenNewTab}
+                aria-label="Open in new tab"
+                title="Open stream in new tab"
+                className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 bg-[var(--blue)] ${focusRing(isSpatialMode, activeZone, focusIndex, 3)}`}
+              >
+                <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                <span className="hidden sm:inline">Open Tab</span>
+              </ChunkyButton>
+            </>
+          )}
+
+          <ChunkyTooltip
+            content={
+              isFloatingEnabled
+                ? 'Floating mini-player on'
+                : 'Floating mini-player off'
+            }
+          >
             <ChunkyButton
               type="button"
-              variant="blue"
+              variant={isFloatingEnabled ? 'blue' : 'outline'}
               size="sm"
+              data-testid="float-toggle-button"
               ref={(el) => {
-                if (controlsRefs) controlsRefs.current[3] = el;
+                if (controlsRefs) controlsRefs.current[floatControlIndex] = el;
               }}
-              onClick={onOpenNewTab}
-              aria-label="Open in new tab"
-              title="Open stream in new tab"
-              className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 bg-[var(--blue)] ${focusRing(isSpatialMode, activeZone, focusIndex, 3)}`}
+              onClick={onToggleFloating}
+              aria-label="Toggle floating mini-player"
+              aria-pressed={isFloatingEnabled}
+              className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${focusRing(isSpatialMode, activeZone, focusIndex, floatControlIndex)}`}
             >
-              <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span className="hidden sm:inline">Open Tab</span>
+              <PictureInPicture2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+              <span className="hidden sm:inline">Float</span>
             </ChunkyButton>
-          </div>
+          </ChunkyTooltip>
         </div>
-      )}
+      </div>
 
       {/* Group 3: Stream Configuration / Server Selector Chip — docked to the right */}
       <div

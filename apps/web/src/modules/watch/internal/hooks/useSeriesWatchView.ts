@@ -6,6 +6,7 @@ import { useWatchState } from './useWatchState';
 import { useWatchNav } from './useWatchNav';
 import { useAdblockDetector } from './useAdblockDetector';
 import { useWatchSpatialFocus } from './useWatchSpatialFocus';
+import { useWatchFloating } from './useWatchFloating';
 import { getSeriesWithEpisodesQueryOptions } from '../api';
 import type {
   UseSeriesWatchViewOptions,
@@ -127,6 +128,9 @@ export function useSeriesWatchView({
     setIsWarningDismissed(true);
   };
 
+  const { isFloatingEnabled, toggleFloating, disableFloating } =
+    useWatchFloating();
+
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   const hasSeries = Boolean(series);
@@ -136,12 +140,12 @@ export function useSeriesWatchView({
     [state.availableEpisodes]
   );
   const episodesCount = availableEpisodesForNav.length || 1;
-  // Toolbar adapts: Prev, Next, Server selector always; Reload + Open Tab
+  // Toolbar adapts: Prev, Next, Float, Server selector always; Reload + Open Tab
   // only when an embed source is active (hidden for direct/s3 playback).
   const isEmbedSource = (state.activeSource?.type ?? 'embed') === 'embed';
-  // Toolbar: Prev, Next, Server selector (+ Reload, Open in new tab for embeds)
-  const controlsCount = isEmbedSource ? 5 : 3;
-  const serverControlIndex = isEmbedSource ? 4 : 2;
+  // Toolbar: Prev, Next, Float, Server selector (+ Reload, Open in new tab for embeds)
+  const controlsCount = isEmbedSource ? 6 : 4;
+  const serverControlIndex = isEmbedSource ? 5 : 3;
 
   const { activeZone, focusIndex, setFocusIndex } = useWatchNav({
     controlsCount: hasSeries ? controlsCount : 2,
@@ -360,5 +364,8 @@ export function useSeriesWatchView({
     handleBackToOverview,
     handleReloadIframe,
     handleOpenNewTab,
+    isFloatingEnabled,
+    toggleFloating,
+    disableFloating,
   };
 }
