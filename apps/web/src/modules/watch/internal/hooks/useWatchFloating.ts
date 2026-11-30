@@ -21,7 +21,7 @@ function writeFloatingPreference(enabled: boolean): void {
       );
     }
   } catch {
-    // ignore storage errors
+    return;
   }
 }
 

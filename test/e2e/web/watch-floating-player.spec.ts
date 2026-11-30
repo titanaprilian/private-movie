@@ -134,7 +134,12 @@ test.describe("Watch Floating Corner PiP Mini-Player", () => {
       document.body.style.minHeight = "2600px";
       window.scrollTo(0, 1200);
     });
-    await page.waitForTimeout(200);
+    await page.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        ),
+    );
     await expect(playerFrame).toHaveAttribute("data-docked", "false");
 
     // 7. Re-enable Float toggle in toolbar -> persists 'true' and re-docks on scroll

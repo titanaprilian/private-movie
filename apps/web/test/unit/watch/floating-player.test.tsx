@@ -290,7 +290,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       screen.queryByText('Playing in mini-player')
     ).not.toBeInTheDocument();
 
-    // Scroll past threshold (< 0.25) -> docks in corner
     trigger(container, true, 0.2);
 
     expect(frame).toHaveAttribute('data-docked', 'true');
@@ -299,7 +298,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
     expect(screen.getByTestId('watch-player-unpin')).toBeInTheDocument();
     expect(screen.getByTestId('watch-player')).toBe(iframeBefore);
 
-    // Scroll back up -> undocks without remounting iframe
     trigger(container, true, 0.8);
 
     expect(frame).toHaveAttribute('data-docked', 'false');
@@ -355,7 +353,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       />
     );
 
-    // Direct source: utility group renders with Float button, Reload/Open Tab hidden
     const utilityGroup = screen.getByTestId('controls-utility-group');
     const floatBtn = within(utilityGroup).getByTestId('float-toggle-button');
     expect(floatBtn).toHaveAttribute(
@@ -368,7 +365,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       screen.queryByRole('button', { name: /reload player/i })
     ).not.toBeInTheDocument();
 
-    // Dock direct player when scrolled out of view
     const container = screen.getByTestId('watch-player-container');
     const videoBefore = screen.getByTestId('custom-video-element');
     trigger(container, false, 0);
@@ -378,7 +374,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
     );
     expect(screen.getByTestId('custom-video-element')).toBe(videoBefore);
 
-    // Toggle Float off via toolbar button
     await user.click(floatBtn);
     expect(floatBtn).toHaveAttribute('aria-pressed', 'false');
     expect(localStorage.getItem('watch_player_floating')).toBe('false');
@@ -387,7 +382,6 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       'false'
     );
 
-    // Toggle Float back on -> re-docks while still scrolled out of view
     await user.click(floatBtn);
     expect(floatBtn).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('watch_player_floating')).toBe('true');
@@ -400,13 +394,11 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
   it('wires spatial navigation control indices for embed (6 controls) and direct (4 controls)', () => {
     setupIntersectionObserverMock();
 
-    // Press ArrowRight per event tick so useWatchNav flushes focusIndexRef between keys
     const pressRight = () =>
       act(() => {
         fireEvent.keyDown(window, { key: 'ArrowRight' });
       });
 
-    // 1. Direct source: Prev(0), Next(1), Float(2), Server(3) -> 4 controls
     const { unmount } = renderWithProviders(
       <SeriesWatchView
         series={mixedSourcesSeries}
@@ -414,20 +406,19 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       />
     );
 
-    pressRight(); // idx 1 (Next)
-    pressRight(); // idx 2 (Float)
+    pressRight();
+    pressRight();
     expect(screen.getByTestId('float-toggle-button').className).toMatch(
       /ring-2 ring-white/
     );
 
-    pressRight(); // idx 3 (Server)
+    pressRight();
     expect(screen.getByTestId('server-selector').className).toMatch(
       /ring-2 ring-white/
     );
 
     unmount();
 
-    // 2. Embed source: Prev(0), Next(1), Reload(2), Open Tab(3), Float(4), Server(5) -> 6 controls
     renderWithProviders(
       <SeriesWatchView
         series={mixedSourcesSeries}
@@ -435,15 +426,15 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       />
     );
 
-    pressRight(); // 1: Next
-    pressRight(); // 2: Reload
-    pressRight(); // 3: Open Tab
-    pressRight(); // 4: Float
+    pressRight();
+    pressRight();
+    pressRight();
+    pressRight();
     expect(screen.getByTestId('float-toggle-button').className).toMatch(
       /ring-2 ring-white/
     );
 
-    pressRight(); // 5: Server
+    pressRight();
     expect(screen.getByTestId('server-selector').className).toMatch(
       /ring-2 ring-white/
     );
@@ -487,22 +478,20 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
         fireEvent.keyDown(window, { key: 'ArrowRight' });
       });
 
-    pressRight(); // 1: Next
-    pressRight(); // 2: Reload
-    pressRight(); // 3: Open Tab
-    pressRight(); // 4: Float
-    pressRight(); // 5: Server (embed)
+    pressRight();
+    pressRight();
+    pressRight();
+    pressRight();
+    pressRight();
     expect(screen.getByTestId('server-selector').className).toMatch(
       /ring-2 ring-white/
     );
 
-    // Switch to direct source -> controlsCount drops from 6 to 4, focusIndex clamps from 5 to 3 (Server)
     await user.click(screen.getByTestId('server-selector'));
     await user.click(
       await screen.findByRole('option', { name: /direct server/i })
     );
 
-    // Re-enter spatial mode via ArrowLeft: from clamped index 3 (Server), ArrowLeft lands on index 2 (Float)
     act(() => {
       fireEvent.keyDown(window, { key: 'ArrowLeft' });
     });
@@ -510,7 +499,7 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
       /ring-2 ring-white/
     );
 
-    pressRight(); // Back to 3: Server
+    pressRight();
     expect(screen.getByTestId('server-selector').className).toMatch(
       /ring-2 ring-white/
     );

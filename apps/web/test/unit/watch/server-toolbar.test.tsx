@@ -255,7 +255,6 @@ describe('Watch player toolbar Radix server selector', () => {
     renderWithProviders(
       <SeriesWatchView series={baseSeries} initialEpisodeId="ep-1" />
     );
-    // Prev, Next, Server selector, Reload, Open in new tab — 5 focusable controls
     expect(
       screen.getByRole('button', { name: /prev episode/i })
     ).toBeInTheDocument();
@@ -439,7 +438,6 @@ describe('Watch player toolbar Radix server selector', () => {
       ],
     };
 
-    // 1. Initial render with Direct server (Float toggle in utility group, Reload/Open Tab hidden, server docked to the right)
     const { user } = renderWithProviders(
       <SeriesWatchView series={mixedSeries} initialEpisodeId="ep-1" />
     );
@@ -456,7 +454,6 @@ describe('Watch player toolbar Radix server selector', () => {
       screen.queryByRole('button', { name: /open in new tab/i })
     ).not.toBeInTheDocument();
 
-    // 2. Switch to Embed server (Reload & Open Tab appear alongside Float, server remains docked to the right)
     await user.click(
       screen.getByRole('combobox', { name: /server selector/i })
     );
@@ -468,7 +465,6 @@ describe('Watch player toolbar Radix server selector', () => {
     expect(utilityGroup).toBeInTheDocument();
     expect(utilityGroup).toHaveClass('order-2');
 
-    // Server selector stays anchored on the right without jumping
     expect(serverGroup).toHaveClass('order-3', 'justify-end');
   });
 });
