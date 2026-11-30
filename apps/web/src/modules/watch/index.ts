@@ -50,6 +50,7 @@ export {
   useWatchNav,
   useAdblockDetector,
   useWatchSpatialFocus,
+  useWatchFloating,
   useSeriesWatchView,
 } from './internal/hooks';
 export type {
@@ -59,6 +60,7 @@ export type {
   UseWatchNavReturn,
   UseWatchSpatialFocusOptions,
   UseWatchSpatialFocusReturn,
+  UseWatchFloatingReturn,
   UseSeriesWatchViewOptions,
   UseSeriesWatchViewReturn,
   WatchZone,
