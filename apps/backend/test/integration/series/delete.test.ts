@@ -2,7 +2,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { episodes, seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertSeriesRow(): Promise<{ id: string }> {
@@ -94,7 +98,7 @@ describe("DELETE /series/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when attempting to delete a series that does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const missingId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -114,7 +118,7 @@ describe("DELETE /series/:id", () => {
 
   describe("happy path", () => {
     it("hard-deletes the series by UUID and returns 200 with the deleted record", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertSeriesRow();
 
       const response = await request(app, {
@@ -139,7 +143,7 @@ describe("DELETE /series/:id", () => {
     });
 
     it("deletes child episodes when deleting series", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertSeriesRow();
       const epRow = await insertEpisodeRow(seriesRow.id);
 

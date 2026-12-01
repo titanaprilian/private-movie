@@ -8,6 +8,7 @@ import { mediaRoutes, embedRoutes } from "./modules/media/http";
 import { seasonRoutes } from "./modules/seasons/http";
 import { seriesRoutes } from "./modules/series/http";
 import { storageRoutes } from "./modules/storage/http";
+import { userRoutes } from "./modules/users/http";
 import { loadAppConfig } from "./config/app-config";
 
 export type { CreateAppDeps, CreateAppOverrides } from "./app-types";
@@ -96,6 +97,7 @@ export const createApp = (deps: CreateAppDeps) => {
         )
         .use(mediaRoutes({ db, authService: auth }))
         .use(genreRoutes({ db, authService: auth }))
+        .use(userRoutes({ db, authService: auth }))
         .use(
           storageRoutes({
             db,

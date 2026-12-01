@@ -5,7 +5,7 @@ import { describe, expect, it, beforeAll, vi } from "vitest";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { eq } from "drizzle-orm";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 const sampleAHtml = readFileSync(
@@ -63,7 +63,7 @@ describe("POST /episodes/:id/scrape-sources", () => {
         },
       },
     });
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "scrape-sources-tester@example.com",
       password: "password123",
       name: "Scrape Sources Tester",
@@ -262,7 +262,7 @@ describe("POST /episodes/:id/scrape-sources", () => {
       },
     });
 
-    const user = await registerUser(dramulaApp, {
+    const user = await registerAdminUser(dramulaApp, {
       email: "dramula-tester@example.com",
       password: "password123",
       name: "Dramula Tester",

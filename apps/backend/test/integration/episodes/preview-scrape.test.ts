@@ -4,7 +4,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { count } from "drizzle-orm";
 import { episodes, series } from "@repo/db";
 import { buildApp, request } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 import type { FetchFn } from "@repo/media-service";
 import type { App } from "../../utils/app";
@@ -98,7 +102,7 @@ describe("POST /preview-scrape", () => {
 
   describe("happy path", () => {
     it("previews scrape with dramula source payload returning 200 OK", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const sourceUrl =
         "https://dramula.com/watch/teach-you-a-lesson-2026/s1e1";
 
@@ -117,7 +121,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("previews scrape with URL only (no html field) by fetching HTML automatically", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const sourceUrl =
         "https://otakudesu.blog/episode/tstjwgcm-episode-7-sub-indo/";
 
@@ -143,7 +147,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("returns parsed episode and series data without saving to DB", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const sourceUrl =
         "https://otakudesu.blog/episode/tstjwgcm-episode-7-sub-indo/";
 
@@ -273,7 +277,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("returns all resolved 720p mirrors in videoSources", async () => {
-      const { accessToken } = await registerUser(mirrorApp);
+      const { accessToken } = await registerAdminUser(mirrorApp);
       const sourceUrl =
         "https://otakudesu.blog/episode/knoknn-s2-episode-6-sub-indo/";
 
@@ -341,7 +345,7 @@ describe("POST /preview-scrape", () => {
       const failingApp = await buildApp({
         fetchHtml: buildMirrorFetchFn({ failMirrorIndexes: [2] }),
       });
-      const { accessToken } = await registerUser(failingApp);
+      const { accessToken } = await registerAdminUser(failingApp);
 
       const response = await request(failingApp, {
         method: "POST",
@@ -375,7 +379,7 @@ describe("POST /preview-scrape", () => {
       const failingApp = await buildApp({
         fetchHtml: buildMirrorFetchFn({ failMirrorIndexes: [0, 1, 2, 3, 4] }),
       });
-      const { accessToken } = await registerUser(failingApp);
+      const { accessToken } = await registerAdminUser(failingApp);
 
       const response = await request(failingApp, {
         method: "POST",
@@ -397,7 +401,7 @@ describe("POST /preview-scrape", () => {
 
   describe("error handling and warnings", () => {
     it("returns 400 with EPISODE_FETCH when HTML fetch fails", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -417,7 +421,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("returns 400 when body is schema-invalid", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -432,7 +436,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("returns 400 with EPISODE_PARSE when HTML is invalid", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const invalidHtml = "<html><body>No content</body></html>";
 
       const response = await request(app, {
@@ -455,7 +459,7 @@ describe("POST /preview-scrape", () => {
     });
 
     it("returns 400 Bad Request with EPISODE_MISSING_FIELDS and missingFields array when HTML is missing required episode fields", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const malformedHtml =
         '<div id="venkonten"><p>no title or iframe</p></div>';
 
@@ -494,7 +498,7 @@ describe("POST /preview-scrape", () => {
           post: async () => "",
         },
       });
-      const { accessToken } = await registerUser(failingApp);
+      const { accessToken } = await registerAdminUser(failingApp);
 
       const response = await request(failingApp, {
         method: "POST",
@@ -545,7 +549,7 @@ describe("POST /preview-scrape", () => {
         },
       });
 
-      const { accessToken } = await registerUser(directApp);
+      const { accessToken } = await registerAdminUser(directApp);
       const sourceUrl =
         "https://otakudesu.blog/episode/tstjwgcm-episode-7-sub-indo/";
 
@@ -615,7 +619,7 @@ describe("POST /preview-scrape", () => {
         },
       });
 
-      const { accessToken } = await registerUser(errorApp);
+      const { accessToken } = await registerAdminUser(errorApp);
       const sourceUrl =
         "https://otakudesu.blog/episode/tstjwgcm-episode-7-sub-indo/";
 

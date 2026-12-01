@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import crypto from "node:crypto";
 import {
   createMediaService,
@@ -29,7 +29,7 @@ describe("POST /series/:id/tmdb-sync", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: `series-tmdb-sync-${crypto.randomUUID()}@example.com`,
       password: "password123",
       name: "Series TMDB Sync Tester",
@@ -256,7 +256,7 @@ describe("GET /series/:id/tmdb-sync-preview", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: `series-tmdb-preview-${crypto.randomUUID()}@example.com`,
       password: "password123",
       name: "Series TMDB Sync Preview Tester",

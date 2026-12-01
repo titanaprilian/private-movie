@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { createDbClient, seasons, series } from "@repo/db";
 import crypto from "node:crypto";
 import { and, eq } from "drizzle-orm";
@@ -47,7 +47,7 @@ describe("POST /series/:id/seasons", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "create-season-tester@example.com",
       password: "password123",
       name: "Create Season Tester",
@@ -291,7 +291,7 @@ describe("GET /seasons/:id", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "get-season-tester@example.com",
       password: "password123",
       name: "Get Season Tester",

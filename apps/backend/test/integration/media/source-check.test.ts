@@ -8,7 +8,7 @@ import {
   vi,
 } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { authHeaders, registerUser } from "../../utils/auth";
+import { authHeaders, registerAdminUser } from "../../utils/auth";
 import { truncateAll } from "../../utils/db";
 
 describe("POST /api/media/sources/check", () => {
@@ -21,7 +21,7 @@ describe("POST /api/media/sources/check", () => {
 
   beforeEach(async () => {
     await truncateAll();
-    const user = await registerUser(app);
+    const user = await registerAdminUser(app);
     accessToken = user.accessToken;
   });
 

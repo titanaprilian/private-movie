@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { describe, expect, it, beforeAll } from "vitest";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 const sampleOneSeasonHtml = readFileSync(
@@ -41,7 +41,7 @@ describe("POST /series/:id/preview-bulk-sources", () => {
         post: async () => "",
       },
     });
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "bulk-sources-tester@example.com",
       password: "password123",
       name: "Bulk Sources Tester",

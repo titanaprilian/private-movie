@@ -2,7 +2,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { genres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertGenreRow(options?: {
@@ -71,7 +75,7 @@ describe("POST /genres", () => {
 
   describe("happy path", () => {
     it("creates a new genre on happy path and persists to DB", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const payload = {
         name: "Sci-Fi & Fantasy",
@@ -119,7 +123,7 @@ describe("POST /genres", () => {
 
   describe("validation", () => {
     it("returns 400 on empty object payload", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -132,7 +136,7 @@ describe("POST /genres", () => {
     });
 
     it("returns 400 when genre name is empty string", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -148,7 +152,7 @@ describe("POST /genres", () => {
     });
 
     it("returns 400 when genre name is null or invalid type", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -165,7 +169,7 @@ describe("POST /genres", () => {
 
   describe("conflict / duplicate handling", () => {
     it("returns 409 when attempting to create a genre with an existing name or slug", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       await insertGenreRow({ name: "Action", slug: "action" });
 
       const duplicateResponse = await request(app, {

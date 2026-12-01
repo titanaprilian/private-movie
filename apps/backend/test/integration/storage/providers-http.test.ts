@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authHeaders, buildApp, db, registerUser, request } from "../../utils";
+import {
+  authHeaders,
+  buildApp,
+  db,
+  registerAdminUser,
+  request,
+} from "../../utils";
 import {
   storageProviders,
   videoSources,
@@ -39,7 +45,7 @@ describe("Storage Providers HTTP API (/api/storage/providers)", () => {
 
   it("creates a new storage provider with encrypted credentials and returns masked accessKeyId", async () => {
     const app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const payload = {
       name: "Cloudflare R2 Production",
@@ -90,7 +96,7 @@ describe("Storage Providers HTTP API (/api/storage/providers)", () => {
 
   it("lists providers with linked source counts", async () => {
     const app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     // Create provider
     const createRes = await request(app, {
@@ -173,7 +179,7 @@ describe("Storage Providers HTTP API (/api/storage/providers)", () => {
 
   it("updates provider details and default status", async () => {
     const app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const createRes = await request(app, {
       method: "POST",
@@ -215,7 +221,7 @@ describe("Storage Providers HTTP API (/api/storage/providers)", () => {
 
   it("prevents deleting a provider with linked video sources (409 Conflict)", async () => {
     const app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const createRes = await request(app, {
       method: "POST",
@@ -296,7 +302,7 @@ describe("Storage Providers HTTP API (/api/storage/providers)", () => {
 
   it("tests connection via /storage/providers/test", async () => {
     const app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const testRes = await request(app, {
       method: "POST",

@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertSeries(
@@ -43,7 +43,7 @@ describe("highlight guard and auto-unmark (ticket 663)", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     headers = authHeaders(accessToken);
   });
 

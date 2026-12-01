@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { describe, expect, it, beforeAll } from "vitest";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 import { eq } from "drizzle-orm";
 
@@ -43,7 +43,7 @@ describe("POST /seasons/:id/scrape-ongoing", () => {
         post: async () => "",
       },
     });
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "scrape-ongoing-tester@example.com",
       password: "password123",
       name: "Scrape Ongoing Tester",

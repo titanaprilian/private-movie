@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import type { TmdbPreviewResult } from "@repo/media-service";
 
 interface ErrorResponseBody {
@@ -21,7 +21,7 @@ describe("GET /series/tmdb-preview", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: "tmdb-previewer@example.com",
       password: "password123",
       name: "TMDB Previewer",

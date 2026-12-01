@@ -8,7 +8,7 @@ import {
 } from "@repo/db";
 import type { AdminDashboardDto } from "@repo/contracts";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 type DataResponse<T> = { data: T };
@@ -116,7 +116,7 @@ describe("GET /api/admin/dashboard", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const auth = await registerUser(app);
+    const auth = await registerAdminUser(app);
     headers = authHeaders(auth.accessToken);
   });
 
@@ -452,7 +452,7 @@ describe("GET /api/admin/dashboard storage usage", () => {
         },
       },
     });
-    const auth = await registerUser(app);
+    const auth = await registerAdminUser(app);
     headers = authHeaders(auth.accessToken);
   });
 
@@ -477,7 +477,7 @@ describe("GET /api/admin/dashboard storage usage", () => {
         },
       },
     });
-    const auth = await registerUser(failingApp);
+    const auth = await registerAdminUser(failingApp);
     const failingHeaders = authHeaders(auth.accessToken);
     await seedProviders();
     const res = await request(failingApp, {
@@ -502,7 +502,7 @@ describe("GET /api/admin/dashboard storage usage", () => {
         },
       },
     });
-    const auth = await registerUser(slowApp);
+    const auth = await registerAdminUser(slowApp);
     const slowHeaders = authHeaders(auth.accessToken);
     await seedProviders();
     const startedAt = Date.now();
