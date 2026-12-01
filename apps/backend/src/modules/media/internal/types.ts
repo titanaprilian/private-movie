@@ -71,3 +71,16 @@ export interface SourceProbeResult {
   latencyMs: number;
   error: string | null;
 }
+
+type UpstreamScope = "embed" | "relay";
+
+interface UpstreamFetchContext {
+  scope: UpstreamScope;
+  sessionKey: string;
+}
+
+export type UpstreamFetch = (
+  url: string,
+  init: RequestInit | undefined,
+  context: UpstreamFetchContext,
+) => Promise<Response>;
