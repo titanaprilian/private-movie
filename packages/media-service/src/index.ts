@@ -263,6 +263,7 @@ export interface MediaService {
   scrapeAndSaveSources(
     episodeId: string,
     sourceUrl: string,
+    scrapedDate?: string | null,
   ): Promise<EpisodeWithVideoSources>;
   saveMedia(input: SaveMediaInput): Promise<SaveMediaResult>;
   importTmdb(input: TmdbImportInput): Promise<SeriesWithSeasons>;
