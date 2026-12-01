@@ -214,10 +214,23 @@ describe('PublicNavbar mobile', () => {
     });
     await renderAt('/');
 
+    const header = screen.getByTestId('public-navbar');
+    expect(
+      header.parentElement?.querySelector(
+        'div[aria-hidden="true"].h-\\[76px\\]'
+      )
+    ).toBeNull();
+
     const surface = screen.getByTestId('public-navbar-surface');
+    const wrapper = surface.parentElement!;
     expect(surface.dataset.scrolled).toBe('true');
-    expect(surface.className).toContain('rounded-full');
-    expect(surface.className).toContain('mx-3');
+    expect(surface.className).toContain('rounded-[28px]');
+    expect(surface.className).toContain('max-w-7xl');
+    expect(surface.className).toContain(
+      'bg-[color-mix(in_srgb,var(--bg)_70%,transparent)]'
+    );
+    expect(wrapper.className).toContain('pt-3');
+    expect(wrapper.className).toContain('px-3');
 
     // Open search popover in pill mode
     fireEvent.click(screen.getByTestId('search-toggle'));
