@@ -7,9 +7,11 @@ import type { UpstreamFetch } from "../types";
 const PROXY_COOLDOWN_MS = 60_000;
 const FAILOVER_STATUSES = new Set([403, 429, 502, 503]);
 
+type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
+
 export interface UpstreamFetchOptions {
   pools: ProxyConfig;
-  fetchFn?: typeof fetch;
+  fetchFn?: FetchFn;
   now?: () => number;
   cooldownMs?: number;
 }
@@ -52,7 +54,7 @@ function hashSessionKey(key: string): number {
 export function createUpstreamFetch(
   options: UpstreamFetchOptions,
 ): UpstreamFetch {
-  const fetchFn = options.fetchFn ?? fetch;
+  const fetchFn: FetchFn = options.fetchFn ?? ((url, init) => fetch(url, init));
   const now = options.now ?? Date.now;
   const cooldownMs = options.cooldownMs ?? PROXY_COOLDOWN_MS;
   const cooledUntil = new Map<string, number>();
