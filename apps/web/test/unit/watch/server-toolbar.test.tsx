@@ -119,7 +119,7 @@ describe('Watch player toolbar Radix server selector', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders semantic groups for playback, server selector, and utilities with single-row flex flow', () => {
+  it('renders semantic groups for playback, server selector, and utilities with responsive 2-row mobile and single-row desktop flex flow', () => {
     renderWithProviders(
       <SeriesWatchView series={baseSeries} initialEpisodeId="ep-1" />
     );
@@ -129,12 +129,13 @@ describe('Watch player toolbar Radix server selector', () => {
       'flex',
       'items-center',
       'justify-between',
-      'flex-nowrap'
+      'flex-wrap',
+      'md:flex-nowrap'
     );
 
     const playbackGroup = screen.getByTestId('controls-playback-group');
     expect(playbackGroup).toBeInTheDocument();
-    expect(playbackGroup).toHaveClass('order-1');
+    expect(playbackGroup).toHaveClass('order-1', 'shrink-0');
     expect(playbackGroup).toContainElement(
       screen.getByRole('button', { name: /prev episode/i })
     );
@@ -144,23 +145,50 @@ describe('Watch player toolbar Radix server selector', () => {
 
     const serverGroup = screen.getByTestId('controls-server-group');
     expect(serverGroup).toBeInTheDocument();
-    expect(serverGroup).toHaveClass('order-3', 'justify-end');
-    expect(serverGroup).toContainElement(
-      screen.getByRole('combobox', { name: /server selector/i })
+    expect(serverGroup).toHaveClass(
+      'order-2',
+      'md:order-3',
+      'flex-1',
+      'md:flex-none',
+      'min-w-0',
+      'justify-end'
     );
+    const serverTrigger = screen.getByRole('combobox', {
+      name: /server selector/i,
+    });
+    expect(serverGroup).toContainElement(serverTrigger);
+    expect(serverTrigger).not.toHaveClass('shrink-0');
+    expect(serverTrigger).toHaveClass('min-w-0', 'max-w-full');
 
     const utilityGroup = screen.getByTestId('controls-utility-group');
     expect(utilityGroup).toBeInTheDocument();
-    expect(utilityGroup).toHaveClass('order-2');
-    expect(utilityGroup).toContainElement(
-      screen.getByRole('button', { name: /reload player/i })
+    expect(utilityGroup).toHaveClass(
+      'order-3',
+      'md:order-2',
+      'w-full',
+      'md:w-auto'
     );
-    expect(utilityGroup).toContainElement(
-      screen.getByRole('button', { name: /open in new tab/i })
-    );
-    // Utility buttons have visible text labels
-    expect(screen.getByText('Reload')).toBeInTheDocument();
-    expect(screen.getByText('Open Tab')).toBeInTheDocument();
+    const reloadBtn = screen.getByRole('button', { name: /reload player/i });
+    const openTabBtn = screen.getByRole('button', {
+      name: /open in new tab/i,
+    });
+    const floatBtn = screen.getByTestId('float-toggle-button');
+    expect(utilityGroup).toContainElement(reloadBtn);
+    expect(utilityGroup).toContainElement(openTabBtn);
+    expect(utilityGroup).toContainElement(floatBtn);
+    expect(reloadBtn).not.toHaveAttribute('title');
+    expect(openTabBtn).not.toHaveAttribute('title');
+
+    // Utility buttons have visible text labels on mobile and desktop
+    const reloadLabel = screen.getByText('Reload');
+    const openTabLabel = screen.getByText('Open Tab');
+    const floatLabel = screen.getByText('Float');
+    expect(reloadLabel).toBeInTheDocument();
+    expect(openTabLabel).toBeInTheDocument();
+    expect(floatLabel).toBeInTheDocument();
+    expect(reloadLabel).not.toHaveClass('hidden');
+    expect(openTabLabel).not.toHaveClass('hidden');
+    expect(floatLabel).not.toHaveClass('hidden');
   });
 
   it('renders Radix Select trigger with server status dot and concise label, count inside dropdown', async () => {
@@ -444,9 +472,12 @@ describe('Watch player toolbar Radix server selector', () => {
     const serverGroup = screen.getByTestId('controls-server-group');
     const directUtilityGroup = screen.getByTestId('controls-utility-group');
 
-    expect(serverGroup).toHaveClass('order-3', 'justify-end');
-    expect(directUtilityGroup).toHaveClass('order-2');
-    expect(screen.getByTestId('float-toggle-button')).toBeInTheDocument();
+    expect(serverGroup).toHaveClass('order-2', 'md:order-3', 'justify-end');
+    expect(directUtilityGroup).toHaveClass('order-3', 'md:order-2');
+    const directFloatBtn = screen.getByTestId('float-toggle-button');
+    expect(directFloatBtn).toBeInTheDocument();
+    expect(directFloatBtn).toHaveClass('w-auto');
+    expect(directFloatBtn).not.toHaveClass('flex-1');
     expect(
       screen.queryByRole('button', { name: /reload player/i })
     ).not.toBeInTheDocument();
@@ -463,8 +494,19 @@ describe('Watch player toolbar Radix server selector', () => {
 
     const utilityGroup = screen.getByTestId('controls-utility-group');
     expect(utilityGroup).toBeInTheDocument();
-    expect(utilityGroup).toHaveClass('order-2');
+    expect(utilityGroup).toHaveClass('order-3', 'md:order-2');
+    expect(screen.getByRole('button', { name: /reload player/i })).toHaveClass(
+      'flex-1',
+      'md:flex-none'
+    );
+    expect(
+      screen.getByRole('button', { name: /open in new tab/i })
+    ).toHaveClass('flex-1', 'md:flex-none');
+    expect(screen.getByTestId('float-toggle-button')).toHaveClass(
+      'flex-1',
+      'md:flex-none'
+    );
 
-    expect(serverGroup).toHaveClass('order-3', 'justify-end');
+    expect(serverGroup).toHaveClass('order-2', 'md:order-3', 'justify-end');
   });
 });

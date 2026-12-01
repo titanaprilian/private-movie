@@ -832,7 +832,7 @@ describe('SeriesWatchView', () => {
         name: /server selector/i,
       });
       // Concise trigger with truncated label, no count badge
-      expect(trigger.className).toMatch(/max-w-\[150px\]/);
+      expect(trigger).toHaveClass('min-w-0', 'max-w-full');
       expect(trigger).not.toHaveTextContent('available');
 
       await user.click(trigger);
