@@ -16,6 +16,7 @@ const mockEpisodes: Episode[] = [
     title: 'Episode 1: The Beginning',
     order: 1,
     duration: '24:15',
+    airDate: '2025-11-20T00:00:00.000Z',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     description: 'An exciting start to our story and adventures.',
@@ -133,8 +134,9 @@ describe('EpisodeTable Component', () => {
     expect(screen.getAllByText('Ready')).toHaveLength(2);
     expect(screen.getByText('No Stream')).toBeInTheDocument();
 
-    // Release dates
-    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
+    // Release dates (ep-1 prefers airDate; ep-2 and ep-3 fall back to createdAt)
+    expect(screen.getByText('2025-11-20')).toBeInTheDocument();
+    expect(screen.queryByText('2026-01-01')).not.toBeInTheDocument();
     expect(screen.getByText('2026-01-08')).toBeInTheDocument();
     expect(screen.getByText('2026-01-15')).toBeInTheDocument();
 
