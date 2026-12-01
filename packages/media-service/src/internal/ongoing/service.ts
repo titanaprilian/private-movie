@@ -1,6 +1,7 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   MediaScraper,
+  parseScrapedDate,
   type FetchFn as ScraperFetchFn,
   type BrowserFn,
 } from "@repo/media-scraper";
@@ -51,7 +52,8 @@ interface TmdbOrchestrator {
 export interface OngoingScraperServiceDependencies {
   seasonsRepository?: SeasonsRepository;
   seriesRepository?: SeriesRepository;
-  episodeRepository?: EpisodeRepository;
+  episodeRepository?: Pick<EpisodeRepository, "upsert"> &
+    Partial<Pick<EpisodeRepository, "updateEpisode">>;
   videoSourceRepository?: VideoSourceRepository;
   mediaScraper?: typeof MediaScraper;
   tmdbOrchestrator?: TmdbOrchestrator;
@@ -246,6 +248,12 @@ export function createOngoingScraperService<
                 quality: vs.quality ?? null,
               });
               sourcesSaved++;
+            }
+            const airDate = parseScrapedDate(scrapedEp.date) ?? new Date();
+            if (typeof episodeRepository.updateEpisode === "function") {
+              await episodeRepository.updateEpisode(matchedEpisode.id, {
+                airDate,
+              });
             }
             episodesScraped++;
           }

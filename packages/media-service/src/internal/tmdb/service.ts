@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import {
   episodes,
   genres,
@@ -7,6 +7,7 @@ import {
   series,
   seriesToGenres,
   slugifyGenre,
+  videoSources,
 } from "@repo/db";
 import {
   createSeriesRepositoryInternal,
@@ -646,12 +647,51 @@ export async function saveTmdbSeries(
         })
         .returning();
 
+      const preservedAirDateOrders = new Set<number>();
+      if (typeof tx.select === "function" && seasonRow?.id) {
+        const existingSeasonEpisodes: Array<{
+          id: string;
+          order: number;
+          airDate: Date | null;
+        }> = await tx
+          .select({
+            id: episodes.id,
+            order: episodes.order,
+            airDate: episodes.airDate,
+          })
+          .from(episodes)
+          .where(eq(episodes.seasonId, seasonRow.id));
+
+        const episodeIds = existingSeasonEpisodes.map((ep) => ep.id);
+        if (episodeIds.length > 0) {
+          const existingSources: Array<{ episodeId: string }> = await tx
+            .select({ episodeId: videoSources.episodeId })
+            .from(videoSources)
+            .where(inArray(videoSources.episodeId, episodeIds));
+
+          const episodeIdsWithSources = new Set(
+            existingSources.map((s) => s.episodeId),
+          );
+          for (const ep of existingSeasonEpisodes) {
+            if (ep.airDate != null && episodeIdsWithSources.has(ep.id)) {
+              preservedAirDateOrders.add(ep.order);
+            }
+          }
+        }
+      }
+
       for (const episode of season.episodes) {
         const thumbnailUrl = episode.still_path
           ? episode.still_path.startsWith("http")
             ? episode.still_path
             : `https://image.tmdb.org/t/p/w500${episode.still_path}`
           : null;
+        const incomingAirDate = episode.air_date
+          ? new Date(episode.air_date)
+          : null;
+        const preserveAirDate = preservedAirDateOrders.has(
+          episode.episode_number,
+        );
 
         await tx
           .insert(episodes)
@@ -663,7 +703,7 @@ export async function saveTmdbSeries(
             description: episode.overview,
             thumbnailUrl,
             rating: episode.vote_average ? String(episode.vote_average) : null,
-            airDate: episode.air_date ? new Date(episode.air_date) : null,
+            airDate: incomingAirDate,
             duration: episode.runtime || null,
             tmdbSeasonNumber: season.seasonNumber,
             tmdbEpisodeNumber: episode.episode_number,
@@ -680,7 +720,7 @@ export async function saveTmdbSeries(
               rating: episode.vote_average
                 ? String(episode.vote_average)
                 : null,
-              airDate: episode.air_date ? new Date(episode.air_date) : null,
+              ...(preserveAirDate ? {} : { airDate: incomingAirDate }),
               duration: episode.runtime || null,
               tmdbSeasonNumber: season.seasonNumber,
               tmdbEpisodeNumber: episode.episode_number,
