@@ -103,11 +103,11 @@ export function SeriesHeroBanner({
       className="relative w-full overflow-hidden"
     >
       {/* Cinematic Hero Artwork Container (Full-bleed edge-to-edge).
-          65dvh on mobile for portrait poster breathing room while teasing
+          65svh on mobile for portrait poster breathing room while teasing
           the episode explorer below the fold; full cinematic height on desktop. */}
       <div
         data-testid="hero-artwork"
-        className="relative h-[65dvh] md:h-[85vh] min-h-[420px] md:min-h-[550px] w-full bg-[var(--bg)] overflow-hidden"
+        className="relative h-[65svh] md:h-[85vh] min-h-[420px] md:min-h-[550px] w-full bg-[var(--bg)] overflow-hidden"
       >
         {mobileImage ? (
           <img
