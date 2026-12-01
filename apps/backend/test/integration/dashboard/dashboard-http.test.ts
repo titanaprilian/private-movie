@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, beforeEach } from "vitest";
 import {
   episodes as episodesTable,
   genres as genresTable,
@@ -116,6 +116,9 @@ describe("GET /api/admin/dashboard", () => {
 
   beforeAll(async () => {
     app = await buildApp();
+  });
+
+  beforeEach(async () => {
     const auth = await registerAdminUser(app);
     headers = authHeaders(auth.accessToken);
   });
@@ -452,6 +455,9 @@ describe("GET /api/admin/dashboard storage usage", () => {
         },
       },
     });
+  });
+
+  beforeEach(async () => {
     const auth = await registerAdminUser(app);
     headers = authHeaders(auth.accessToken);
   });

@@ -10,6 +10,7 @@ const RECOGNIZED_TAGS = new Set([
   "Genres",
   "Storage",
   "Media & Playback",
+  "Users",
   "Health",
 ]);
 

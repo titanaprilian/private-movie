@@ -31,7 +31,7 @@ describe("/api/users and admin middleware", () => {
         {
           method: "POST" as const,
           path: "/api/media/sources/check",
-          body: { url: "https://example.com/video.mp4" },
+          body: { url: "https://example.com/video.mp4", type: "direct" },
         },
       ];
 
@@ -57,7 +57,7 @@ describe("/api/users and admin middleware", () => {
         {
           method: "POST" as const,
           path: "/api/media/sources/check",
-          body: { url: "https://example.com/video.mp4" },
+          body: { url: "https://example.com/video.mp4", type: "direct" },
         },
       ];
 

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import crypto from "node:crypto";
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, beforeEach } from "vitest";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
 import { registerAdminUser, authHeaders } from "../../utils/auth";
@@ -41,12 +41,11 @@ describe("POST /series/:id/preview-bulk-sources", () => {
         post: async () => "",
       },
     });
-    const user = await registerAdminUser(app, {
-      email: "bulk-sources-tester@example.com",
-      password: "password123",
-      name: "Bulk Sources Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   async function createSeriesWithEpisodes(

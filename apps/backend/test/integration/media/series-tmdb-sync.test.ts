@@ -1,4 +1,12 @@
-import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  beforeAll,
+  afterEach,
+  vi,
+  beforeEach,
+} from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
 import { registerAdminUser, authHeaders } from "../../utils/auth";
 import crypto from "node:crypto";
@@ -29,12 +37,11 @@ describe("POST /series/:id/tmdb-sync", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerAdminUser(app, {
-      email: `series-tmdb-sync-${crypto.randomUUID()}@example.com`,
-      password: "password123",
-      name: "Series TMDB Sync Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {
@@ -256,12 +263,11 @@ describe("GET /series/:id/tmdb-sync-preview", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerAdminUser(app, {
-      email: `series-tmdb-preview-${crypto.randomUUID()}@example.com`,
-      password: "password123",
-      name: "Series TMDB Sync Preview Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {

@@ -1,4 +1,12 @@
-import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  beforeAll,
+  afterEach,
+  vi,
+  beforeEach,
+} from "vitest";
 import { asc, eq } from "drizzle-orm";
 import { series, seasons, episodes, genres, seriesToGenres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
@@ -19,12 +27,11 @@ describe("POST /series/tmdb-import (PostgreSQL Persistence)", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerAdminUser(app, {
-      email: "tmdb-persistence@example.com",
-      password: "password123",
-      name: "TMDB Persistence Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {

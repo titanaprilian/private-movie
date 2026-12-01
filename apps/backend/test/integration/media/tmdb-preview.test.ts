@@ -1,4 +1,12 @@
-import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  beforeAll,
+  afterEach,
+  vi,
+  beforeEach,
+} from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
 import { registerAdminUser, authHeaders } from "../../utils/auth";
 import type { TmdbPreviewResult } from "@repo/media-service";
@@ -21,12 +29,11 @@ describe("GET /series/tmdb-preview", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerAdminUser(app, {
-      email: "tmdb-previewer@example.com",
-      password: "password123",
-      name: "TMDB Previewer",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {

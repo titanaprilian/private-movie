@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import crypto from "node:crypto";
-import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  beforeAll,
+  afterEach,
+  vi,
+  beforeEach,
+} from "vitest";
 import { episodes, genres, seasons, series, seriesToGenres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
 import { registerAdminUser, authHeaders } from "../../utils/auth";
@@ -35,12 +43,11 @@ describe("POST /seasons/:id/scrape-ongoing preserves series genres", () => {
         post: async () => "",
       },
     });
-    const user = await registerAdminUser(app, {
-      email: `scrape-ongoing-genres-${crypto.randomUUID()}@example.com`,
-      password: "password123",
-      name: "Scrape Ongoing Genres Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {
