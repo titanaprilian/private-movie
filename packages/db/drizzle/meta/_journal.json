@@ -211,6 +211,13 @@
       "when": 1791898162016,
       "tag": "0029_free_xorn",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796122670864,
+      "tag": "0030_slimy_blue_blade",
+      "breakpoints": true
     }
   ]
 }

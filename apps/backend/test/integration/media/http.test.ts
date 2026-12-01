@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 
 const sampleOneSeasonHtml = readFileSync(
   resolve(
@@ -33,7 +33,7 @@ describe("POST /preview-scrape-series", () => {
 
   describe("happy path", () => {
     it("returns 200 with series metadata and an episodes array in the successResponse wrapper", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -85,7 +85,7 @@ describe("POST /preview-scrape-series", () => {
     });
 
     it("returns 200 when html is provided inline instead of fetching", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -142,7 +142,7 @@ describe("POST /preview-scrape-series", () => {
 
   describe("error handling", () => {
     it("returns 400 with SERIES_FETCH when HTML fetch fails", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -160,7 +160,7 @@ describe("POST /preview-scrape-series", () => {
     });
 
     it("returns 400 with SERIES_PARSE when HTML cannot be parsed", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",
@@ -179,7 +179,7 @@ describe("POST /preview-scrape-series", () => {
     });
 
     it("returns 400 when body is schema-invalid", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const response = await request(app, {
         method: "POST",

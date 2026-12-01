@@ -6,7 +6,7 @@ import {
   episodes,
 } from "@repo/db";
 import { buildApp, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { createMockS3 } from "../../utils/s3";
 import { db } from "../../utils/db";
 import { eq } from "drizzle-orm";
@@ -146,7 +146,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
   });
 
   it("returns 404 EPISODE_NOT_FOUND when targeted episode does not exist", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const nonexistentId = crypto.randomUUID();
 
     const response = await app.handle(
@@ -180,7 +180,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
       }),
     });
 
-    const { accessToken } = await registerUser(unconfiguredApp);
+    const { accessToken } = await registerAdminUser(unconfiguredApp);
     const episode = await insertTestEpisode();
 
     const response = await unconfiguredApp.handle(
@@ -239,7 +239,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
     });
 
     const customApp = await buildApp({ s3StorageService: mockS3Service });
-    const { accessToken } = await registerUser(customApp);
+    const { accessToken } = await registerAdminUser(customApp);
     const episode = await insertTestEpisode();
 
     // Insert an existing direct source to verify non-destructive behavior
@@ -361,7 +361,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
     });
 
     const customApp = await buildApp({ s3StorageService: mockS3Service });
-    const { accessToken } = await registerUser(customApp);
+    const { accessToken } = await registerAdminUser(customApp);
     const episode = await insertTestEpisode();
 
     let outboundHeaders: Record<string, string> = {};
@@ -411,7 +411,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
     const mockS3Service = createMockS3();
 
     const customApp = await buildApp({ s3StorageService: mockS3Service });
-    const { accessToken } = await registerUser(customApp);
+    const { accessToken } = await registerAdminUser(customApp);
     const episode = await insertTestEpisode();
 
     globalThis.fetch = (async (
@@ -500,7 +500,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
     });
 
     const customApp = await buildApp({ s3StorageService: mockS3Service });
-    const { accessToken } = await registerUser(customApp);
+    const { accessToken } = await registerAdminUser(customApp);
     const episode = await insertTestEpisode();
 
     let fetchSignalAborted = false;
@@ -580,7 +580,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
     });
 
     const customApp = await buildApp({ s3StorageService: mockS3Service });
-    const { accessToken } = await registerUser(customApp);
+    const { accessToken } = await registerAdminUser(customApp);
     const episode = await insertTestEpisode();
 
     globalThis.fetch = (async (
@@ -688,7 +688,7 @@ describe("POST /api/episodes/:id/sources/remote-ingest (SSE)", () => {
       storageProviderRegistry:
         mockRegistry as unknown as StorageProviderRegistry,
     });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const now = new Date();
     const [sRow] = await db

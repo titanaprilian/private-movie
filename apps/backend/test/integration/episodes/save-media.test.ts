@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { eq } from "drizzle-orm";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { buildApp, request } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 import type { FetchFn } from "@repo/media-service";
 import type { App } from "../../utils/app";
@@ -119,7 +119,7 @@ describe("POST /save-media", () => {
 
   describe("happy path", () => {
     it("accepts dramula source type for episode and series payloads returning 200 OK", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const epSourceUrl =
         "https://dramula.com/watch/teach-you-a-lesson-2026/s1e1";
       const seriesSourceUrl =
@@ -166,7 +166,7 @@ describe("POST /save-media", () => {
     });
 
     it("creates episode record and stub parent series when series is null", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const epSourceUrl = "https://otakudesu.blog/episode/save-media-integ-1/";
 
       const response = await request(app, {
@@ -240,7 +240,7 @@ describe("POST /save-media", () => {
     });
 
     it("creates episode and series records and links them when series payload is provided", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const epSourceUrl = "https://otakudesu.blog/episode/save-media-integ-2/";
       const seriesSourceUrl =
         "https://otakudesu.blog/anime/save-media-integ-series-2/";
@@ -315,7 +315,7 @@ describe("POST /save-media", () => {
     });
 
     it("parses order from episode title when present and defaults to max + 1 when unnumbered", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesSourceUrl = "https://otakudesu.blog/anime/order-test-series/";
       const seriesPayload = {
         sourceUrl: seriesSourceUrl,
@@ -416,7 +416,7 @@ describe("POST /save-media", () => {
     ];
 
     it("saves all resolved mirrors as separate video source rows", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const epSourceUrl =
         "https://otakudesu.blog/episode/save-media-mirrors-1/";
 
@@ -466,7 +466,7 @@ describe("POST /save-media", () => {
       const previewApp = await buildApp({
         fetchHtml: buildPartialFailureFetchFn(),
       });
-      const { accessToken } = await registerUser(previewApp);
+      const { accessToken } = await registerAdminUser(previewApp);
 
       const preview = await request(previewApp, {
         method: "POST",
@@ -521,7 +521,7 @@ describe("POST /save-media", () => {
 
   describe("error handling", () => {
     it("returns 400 when body fails schema validation", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       // Missing episode field
       const res1 = await request(app, {

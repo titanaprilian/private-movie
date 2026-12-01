@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { genres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertGenreRow(options?: {
@@ -51,7 +51,7 @@ describe("PUT /genres/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when genre ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -73,7 +73,7 @@ describe("PUT /genres/:id", () => {
 
   describe("validation", () => {
     it("returns 400 when updating genre with empty string name", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const genre = await insertGenreRow();
 
       const response = await request(app, {
@@ -92,7 +92,7 @@ describe("PUT /genres/:id", () => {
 
   describe("conflict / duplicate handling", () => {
     it("returns 409 when attempting to rename a genre to a name or slug already taken by another genre", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const genre1 = await insertGenreRow({ name: "Action", slug: "action" });
       const genre2 = await insertGenreRow({ name: "Comedy", slug: "comedy" });
 
@@ -120,7 +120,7 @@ describe("PUT /genres/:id", () => {
 
   describe("happy path", () => {
     it("updates genre name and slug on happy path and persists to DB", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const genre = await insertGenreRow({ name: "Comedy", slug: "comedy" });
 
       const updatedPayload = {

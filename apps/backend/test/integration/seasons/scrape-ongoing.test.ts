@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import crypto from "node:crypto";
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, beforeEach } from "vitest";
 import { episodes, seasons, series, videoSources } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 import { eq } from "drizzle-orm";
 
@@ -43,12 +43,11 @@ describe("POST /seasons/:id/scrape-ongoing", () => {
         post: async () => "",
       },
     });
-    const user = await registerUser(app, {
-      email: "scrape-ongoing-tester@example.com",
-      password: "password123",
-      name: "Scrape Ongoing Tester",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   async function createSeries(title: string) {

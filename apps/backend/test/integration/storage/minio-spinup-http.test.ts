@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
-import { authHeaders, buildApp, db, registerUser, request } from "../../utils";
+import {
+  authHeaders,
+  buildApp,
+  db,
+  registerAdminUser,
+  request,
+} from "../../utils";
 import { storageProviders } from "@repo/db";
 import { decryptCredential, encryptCredential } from "@repo/media-service";
 import type { MinioSpinUpResponseData } from "@repo/contracts";
@@ -87,7 +93,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
 
   it("starts a stopped container, provisions bucket+CORS, and registers the provider as default", async () => {
     const { app, starter, health, provisioner } = await buildSpinUpApp();
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     await db.insert(storageProviders).values([defaultRow()]);
 
     const res = await request(app, {
@@ -146,7 +152,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
     const { app, starter, provisioner } = await buildSpinUpApp({
       isRunning: true,
     });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const res = await request(app, {
       method: "POST",
@@ -177,7 +183,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
     process.env.MINIO_ROOT_PASSWORD = "env-root-pass-123";
     try {
       const { app, provisioner } = await buildSpinUpApp({ isRunning: true });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -202,7 +208,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
 
   it("updates the matching provider in place when multiple minio rows exist", async () => {
     const { app, provisioner } = await buildSpinUpApp({ isRunning: true });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const now = new Date();
     const row = (id: string, endpoint: string, bucket: string) => ({
       id,
@@ -259,7 +265,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
       if (input.accessKeyId !== "minioadmin") throw s3AuthError();
     });
     const { app } = await buildSpinUpApp({ provisioner });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const res = await request(app, {
       method: "POST",
@@ -292,7 +298,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
       if (input.accessKeyId !== "stored-root-user") throw s3AuthError();
     });
     const { app } = await buildSpinUpApp({ provisioner });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const now = new Date();
     await db.insert(storageProviders).values([
       {
@@ -336,7 +342,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
       throw s3AuthError();
     });
     const { app } = await buildSpinUpApp({ provisioner });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const res = await request(app, {
       method: "POST",
@@ -356,7 +362,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
       throw new Error("connect ECONNREFUSED 127.0.0.1:9000");
     });
     const { app } = await buildSpinUpApp({ provisioner });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const res = await request(app, {
       method: "POST",
@@ -380,7 +386,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
         minioBucketProvisioner: async () => {},
       },
     });
-    const { accessToken } = await registerUser(dockerApp);
+    const { accessToken } = await registerAdminUser(dockerApp);
     const dockerRes = await request(dockerApp, {
       method: "POST",
       path: "/api/storage/minio/spin-up",
@@ -399,7 +405,7 @@ describe("MinIO Spin-Up HTTP API (/api/storage/minio/spin-up)", () => {
         minioBucketProvisioner: async () => {},
       },
     });
-    const secondUser = await registerUser(healthApp);
+    const secondUser = await registerAdminUser(healthApp);
     const healthRes = await request(healthApp, {
       method: "POST",
       path: "/api/storage/minio/spin-up",

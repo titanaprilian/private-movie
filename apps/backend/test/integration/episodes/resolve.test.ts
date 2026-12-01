@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildApp, request } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import type { App } from "../../utils/app";
 
 describe("POST /episodes/:id/resolve", () => {
@@ -11,7 +11,7 @@ describe("POST /episodes/:id/resolve", () => {
   });
 
   it("returns 404 since endpoint is removed", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const response = await request(app, {
       method: "POST",

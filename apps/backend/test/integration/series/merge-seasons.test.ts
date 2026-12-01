@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import crypto from "node:crypto";
 
 describe("POST /series/:id/seasons/merge (Decommissioned)", () => {
@@ -9,7 +9,7 @@ describe("POST /series/:id/seasons/merge (Decommissioned)", () => {
 
   beforeEach(async () => {
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: `merge-tester-${crypto.randomUUID()}@example.com`,
       password: "password123",
       name: "Merge Tester",

@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { episodes, seasons, series } from "@repo/db";
 import crypto from "node:crypto";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 const now = new Date();
@@ -75,7 +75,7 @@ describe("PATCH /series/:id/episodes/order — cross-season moves", () => {
   });
 
   it("accepts optional seasonId in the payload schema", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const { seriesId, season1Id, season2Id } = await createSeriesWithSeasons();
     await insertEpisode(season1Id, "S1 Ep 1", 1);
     const ep2 = await insertEpisode(season2Id, "S2 Ep 1", 1);
@@ -99,7 +99,7 @@ describe("PATCH /series/:id/episodes/order — cross-season moves", () => {
   });
 
   it("migrates an episode into a season with a colliding order without violating the unique constraint", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const { seriesId, season1Id, season2Id } = await createSeriesWithSeasons();
     const s1ep1 = await insertEpisode(season1Id, "S1 Ep 1", 1);
     const s2ep1 = await insertEpisode(season2Id, "S2 Ep 1", 1);
@@ -127,7 +127,7 @@ describe("PATCH /series/:id/episodes/order — cross-season moves", () => {
   });
 
   it("swaps two episodes across seasons in a single payload", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const { seriesId, season1Id, season2Id } = await createSeriesWithSeasons();
     const a = await insertEpisode(season1Id, "A", 1);
     const b = await insertEpisode(season2Id, "B", 5);
@@ -150,7 +150,7 @@ describe("PATCH /series/:id/episodes/order — cross-season moves", () => {
   });
 
   it("rolls back the whole transaction when an episode is missing", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const { seriesId, season1Id, season2Id } = await createSeriesWithSeasons();
     const s1ep1 = await insertEpisode(season1Id, "S1 Ep 1", 1);
     const missingId = crypto.randomUUID();

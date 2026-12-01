@@ -1,9 +1,9 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
 import { system as systemTable } from "@repo/db";
 import type { AdminDashboardDto } from "@repo/contracts";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 type DataResponse<T> = { data: T };
@@ -14,7 +14,10 @@ describe("scheduler endpoints", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const auth = await registerUser(app);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
     headers = authHeaders(auth.accessToken);
   });
 

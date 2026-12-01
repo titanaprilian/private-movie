@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import crypto from "node:crypto";
 
 describe("Season Episode TMDB Sync API (Decommissioned)", () => {
@@ -9,7 +9,7 @@ describe("Season Episode TMDB Sync API (Decommissioned)", () => {
 
   beforeAll(async () => {
     app = await buildApp();
-    const user = await registerUser(app, {
+    const user = await registerAdminUser(app, {
       email: `episodes-tmdb-sync-decom-${crypto.randomUUID()}@example.com`,
       password: "password123",
       name: "Episode TMDB Tester",

@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { genres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertGenreRow(options?: {
@@ -47,7 +47,7 @@ describe("DELETE /genres/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when genre ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -65,7 +65,7 @@ describe("DELETE /genres/:id", () => {
 
   describe("happy path", () => {
     it("deletes genre record on happy path and removes from DB", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const genre = await insertGenreRow({ name: "Horror", slug: "horror" });
 
       const response = await request(app, {
