@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useAuth, LogoutButton } from '@/modules/auth';
 import { ChunkyButton } from '@/components/ui/chunky-button';
+import { ChunkyCard } from '@/components/ui/chunky-card';
 import { ChunkyConfirmDialog } from '@/components/ui/chunky-confirm-dialog';
 
 export function ProfileView() {
@@ -23,54 +24,53 @@ export function ProfileView() {
       })
     : 'N/A';
 
+  const accountRows = [
+    { label: 'Name', value: user?.name || 'N/A' },
+    { label: 'Email', value: user?.email || 'N/A' },
+    { label: 'Account Created', value: formattedDate },
+  ];
+
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full">
       <div>
-        <h1 className="text-lg font-semibold text-fg">Profile</h1>
-        <p className="text-xs text-muted mono">
-          // view and manage your account details
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-[var(--ink)]">
+          Profile
+        </h1>
+        <p className="font-sans text-sm font-semibold text-[var(--muted)] mt-1">
+          View and manage your account details.
         </p>
       </div>
 
-      <div className="bg-card border border-c rounded">
-        <div className="px-4 py-3 border-b border-c flex items-center justify-between">
-          <h2 className="font-medium text-sm text-fg">Account Details</h2>
-          <span className="text-xs mono px-2 py-0.5 rounded bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+      <ChunkyCard className="overflow-hidden">
+        <div className="px-5 py-4 border-b-2 border-[var(--border)] flex items-center justify-between gap-3">
+          <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+            Account Details
+          </h2>
+          <span className="rounded-full border-2 border-[var(--green)] bg-[var(--green-soft)] text-[var(--green)] font-sans font-extrabold text-xs px-3 py-1">
             Active Session
           </span>
         </div>
 
-        <div className="p-4 space-y-4 text-sm">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
-            <span className="text-xs mono text-muted uppercase tracking-wide">
-              Name
-            </span>
-            <span className="sm:col-span-2 font-medium text-fg">
-              {user?.name || 'N/A'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center border-t border-c pt-4">
-            <span className="text-xs mono text-muted uppercase tracking-wide">
-              Email
-            </span>
-            <span className="sm:col-span-2 font-medium text-fg">
-              {user?.email || 'N/A'}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center border-t border-c pt-4">
-            <span className="text-xs mono text-muted uppercase tracking-wide">
-              Account Created
-            </span>
-            <span className="sm:col-span-2 mono text-xs text-fg">
-              {formattedDate}
-            </span>
-          </div>
+        <div>
+          {accountRows.map((row, index) => (
+            <div
+              key={row.label}
+              className={`px-5 py-4 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center${
+                index > 0 ? ' border-t-2 border-[var(--border)]' : ''
+              }`}
+            >
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[var(--muted)]">
+                {row.label}
+              </span>
+              <span className="sm:col-span-2 font-sans font-bold text-sm text-[var(--ink)]">
+                {row.value}
+              </span>
+            </div>
+          ))}
         </div>
 
-        <div className="px-4 py-3 border-t border-c bg-sidebar flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs text-muted">
+        <div className="px-5 py-4 border-t-2 border-[var(--border)] bg-[var(--surface-raised)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span className="font-sans text-xs font-semibold text-[var(--muted)]">
             End your current session on this device or invalidate all active
             sessions
           </span>
@@ -97,7 +97,7 @@ export function ProfileView() {
             />
           </div>
         </div>
-      </div>
+      </ChunkyCard>
     </div>
   );
 }
