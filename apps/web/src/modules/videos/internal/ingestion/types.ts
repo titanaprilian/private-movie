@@ -43,6 +43,7 @@ export interface ScrapedEpisodePreviewItem {
   rawEpisodeNumber: number | string;
   calculatedOrder: number | null;
   matchedLocalEpisodeId: string | null;
+  scrapedDate?: string | null;
   isIgnored: boolean;
   needsReview: boolean;
   videoSources: {

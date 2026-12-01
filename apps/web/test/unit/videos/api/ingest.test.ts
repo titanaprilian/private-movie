@@ -215,6 +215,42 @@ describe('videos api - ingest', () => {
     expect(res.videoSources).toHaveLength(1);
   });
 
+  it('scrapeEpisodeSources includes scrapedDate in POST body when provided via positional arg or params object', async () => {
+    const mockData = {
+      data: {
+        id: 'ep-123',
+        title: 'Episode 123',
+        videoSources: [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      },
+    };
+
+    mockFetch.post('/api/episodes/:id/scrape-sources', mockData);
+
+    await scrapeEpisodeSources(
+      'ep-123',
+      'https://otakudesu.cloud/episode/ep-123/',
+      '15 Jan 2026'
+    );
+
+    expect(mockFetch.lastRequest()?.bodyJson).toEqual({
+      sourceUrl: 'https://otakudesu.cloud/episode/ep-123/',
+      scrapedDate: '15 Jan 2026',
+    });
+
+    await scrapeEpisodeSources({
+      episodeId: 'ep-123',
+      sourceUrl: 'https://otakudesu.cloud/episode/ep-123/',
+      scrapedDate: null,
+    });
+
+    expect(mockFetch.lastRequest()?.bodyJson).toEqual({
+      sourceUrl: 'https://otakudesu.cloud/episode/ep-123/',
+      scrapedDate: null,
+    });
+  });
+
   it('importTmdb posts payload to /series/tmdb-import', async () => {
     const mockData = {
       data: {

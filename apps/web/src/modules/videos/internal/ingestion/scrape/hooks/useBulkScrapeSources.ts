@@ -304,6 +304,9 @@ export function useBulkScrapeSources(options?: UseBulkScrapeSourcesOptions) {
               calculatedOrder,
               matchedLocalEpisodeId:
                 item.matchedLocalEpisodeId ?? matchedLocalEpisodeId,
+              ...(item.scrapedDate !== undefined
+                ? { scrapedDate: item.scrapedDate }
+                : {}),
               isIgnored: item.isIgnored ?? false,
               needsReview: item.needsReview ?? needsReview,
               videoSources: item.videoSources ?? [],
@@ -348,6 +351,9 @@ export function useBulkScrapeSources(options?: UseBulkScrapeSourcesOptions) {
             rawEpisodeNumber: rawNum,
             calculatedOrder: ep.calculatedOrder,
             matchedLocalEpisodeId: ep.matchedLocalEpisodeId,
+            ...(ep.scrapedDate !== undefined
+              ? { scrapedDate: ep.scrapedDate }
+              : {}),
             isIgnored: false,
             needsReview,
             videoSources: [
@@ -464,7 +470,13 @@ export function useBulkScrapeSources(options?: UseBulkScrapeSourcesOptions) {
           const urlToScrape = item.videoSources[0]?.url || item.id;
 
           try {
-            await scrapeEpisodeSources(item.matchedLocalEpisodeId, urlToScrape);
+            await (item.scrapedDate
+              ? scrapeEpisodeSources(
+                  item.matchedLocalEpisodeId,
+                  urlToScrape,
+                  item.scrapedDate
+                )
+              : scrapeEpisodeSources(item.matchedLocalEpisodeId, urlToScrape));
 
             setProcessingLogs((prev) =>
               prev.map((log, idx) =>

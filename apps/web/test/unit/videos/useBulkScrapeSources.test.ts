@@ -327,6 +327,120 @@ describe('useBulkScrapeSources hook', () => {
     scrapeSpy.mockRestore();
   });
 
+  it('retains scrapedDate on previewItems from previewBulkSources and forwards it into scrapeEpisodeSources when present', async () => {
+    const previewSpy = vi
+      .spyOn(api, 'previewBulkSources')
+      .mockResolvedValueOnce({
+        scrapedEpisodes: [
+          {
+            scrapedTitle: 'Live Ep 1',
+            scrapedUrl: 'https://otakudesu.cloud/ep1',
+            episodeNumber: 1,
+            calculatedOrder: 1,
+            matchedLocalEpisodeId: 'ep-1',
+            matchStatus: 'matched',
+            scrapedDate: '15 Jan 2026',
+          },
+          {
+            scrapedTitle: 'Live Ep 2',
+            scrapedUrl: 'https://otakudesu.cloud/ep2',
+            episodeNumber: 2,
+            calculatedOrder: 2,
+            matchedLocalEpisodeId: 'ep-2',
+            matchStatus: 'matched',
+            scrapedDate: null,
+          },
+        ],
+        localEpisodes: [],
+      });
+
+    const scrapeSpy = vi.spyOn(api, 'scrapeEpisodeSources').mockResolvedValue({
+      id: 'ep-1',
+      title: 'Live Ep 1',
+      videoSources: [],
+      createdAt: '',
+      updatedAt: '',
+    });
+
+    const { result } = renderHook(
+      () => useBulkScrapeSources({ seriesId: 'series-100' }),
+      { wrapper: createWrapper() }
+    );
+
+    await act(async () => {
+      result.current.fetchPreview();
+    });
+
+    expect(result.current.previewItems[0].scrapedDate).toBe('15 Jan 2026');
+    expect(result.current.previewItems[1].scrapedDate).toBeNull();
+
+    await act(async () => {
+      await result.current.saveBulkSources();
+    });
+
+    expect(scrapeSpy).toHaveBeenNthCalledWith(
+      1,
+      'ep-1',
+      'https://otakudesu.cloud/ep1',
+      '15 Jan 2026'
+    );
+    expect(scrapeSpy).toHaveBeenNthCalledWith(
+      2,
+      'ep-2',
+      'https://otakudesu.cloud/ep2'
+    );
+    expect(scrapeSpy.mock.calls[1]).toHaveLength(2);
+
+    previewSpy.mockRestore();
+    scrapeSpy.mockRestore();
+  });
+
+  it('retains scrapedDate in customItems preview branch and forwards it when saving', async () => {
+    const scrapeSpy = vi.spyOn(api, 'scrapeEpisodeSources').mockResolvedValue({
+      id: 'ep-1',
+      title: 'Custom Ep 1',
+      videoSources: [],
+      createdAt: '',
+      updatedAt: '',
+    });
+
+    const { result } = renderHook(() => useBulkScrapeSources(), {
+      wrapper: createWrapper(),
+    });
+
+    await act(async () => {
+      result.current.fetchPreview(mockLocalEpisodes, [
+        {
+          id: 'custom-1',
+          scrapedTitle: 'Custom Ep 1',
+          rawEpisodeNumber: 1,
+          scrapedDate: '2026-01-20',
+          videoSources: [
+            {
+              type: 'otakudesu',
+              url: 'https://otakudesu.cloud/custom-ep-1',
+              label: 'Server 1',
+            },
+          ],
+        },
+      ]);
+    });
+
+    expect(result.current.previewItems[0].scrapedDate).toBe('2026-01-20');
+
+    await act(async () => {
+      await result.current.saveBulkSources();
+    });
+
+    expect(scrapeSpy).toHaveBeenCalledWith(
+      'ep-1',
+      'https://otakudesu.cloud/custom-ep-1',
+      '2026-01-20'
+    );
+
+    scrapeSpy.mockRestore();
+  });
+
   it('handles per-item scrape network failure gracefully without stopping batch execution', async () => {
     const previewSpy = vi
       .spyOn(api, 'previewBulkSources')
