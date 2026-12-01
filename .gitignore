@@ -28,3 +28,8 @@ report/
 # Stryker mutation testing
 .stryker-tmp/
 reports/
+
+# Local WireGuard / Cloudflare WARP proxy credentials
+wireproxy.conf
+wgcf-account.toml
+wgcf-profile.conf
