@@ -41,6 +41,60 @@ function shouldPreserveAirDate(
   return (ep?.videoSources?.length ?? 0) > 0 && ep?.airDate != null;
 }
 
+function buildEpisodeMatchIndices(
+  localSeasons: SeasonWithEpisodes[],
+  localEpisodes: ClaimableEpisode[],
+) {
+  const passportIndex = new Map<string, ClaimableEpisode>();
+  const fallbackIndex = new Map<string, ClaimableEpisode>();
+  const offsetFallbackIndex = new Map<number, ClaimableEpisode>();
+
+  const seasonById = new Map<string, SeasonWithEpisodes>(
+    localSeasons.map((s) => [s.id, s]),
+  );
+
+  for (const e of localEpisodes) {
+    if (e.tmdbSeasonNumber != null && e.tmdbEpisodeNumber != null) {
+      passportIndex.set(`${e.tmdbSeasonNumber}:${e.tmdbEpisodeNumber}`, e);
+      continue;
+    }
+
+    const season = e.seasonId ? seasonById.get(e.seasonId) : undefined;
+    if (season?.seasonNumber != null) {
+      fallbackIndex.set(`${season.seasonNumber}:${e.order}`, e);
+    }
+    const offset = season?.episodeOffset ?? 0;
+    if (offset > 0) {
+      const effectiveOrder = e.order + offset;
+      if (!offsetFallbackIndex.has(effectiveOrder)) {
+        offsetFallbackIndex.set(effectiveOrder, e);
+      }
+    }
+  }
+
+  function matchEpisode(
+    tmdbSeasonNumber: number,
+    tmdbEpisodeNumber: number,
+  ): ClaimableEpisode | null {
+    const passportKey = `${tmdbSeasonNumber}:${tmdbEpisodeNumber}`;
+    let matched =
+      passportIndex.get(passportKey) ??
+      fallbackIndex.get(passportKey) ??
+      offsetFallbackIndex.get(tmdbEpisodeNumber) ??
+      null;
+
+    if (matched?.__claimed) {
+      matched = null;
+    }
+    if (matched) {
+      matched.__claimed = true;
+    }
+    return matched;
+  }
+
+  return { matchEpisode };
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // importTmdb
 // ────────────────────────────────────────────────────────────────────────────
@@ -97,33 +151,116 @@ export async function getTmdbSyncPreview<
   const localSeasons: SeasonWithEpisodes[] = existingSeries.seasons ?? [];
   const localAllEpisodes: EpisodeWithVideoSources[] =
     existingSeries.episodes ?? [];
+  const ongoingSeason =
+    localSeasons.find((s) => s.status === "ongoing") ?? null;
+
+  const { matchEpisode } = buildEpisodeMatchIndices(
+    localSeasons,
+    localAllEpisodes.map((e) => ({ ...e })),
+  );
 
   for (const sMeta of data.seasons) {
     const localSeason = localSeasons.find(
       (s) => s.seasonNumber === sMeta.seasonNumber,
     );
-
-    let isNewSeason = false;
-    let localEpisodes: EpisodeWithVideoSources[] = [];
-
-    if (localSeason) {
-      localEpisodes = localSeason.episodes ?? [];
-    } else if (
+    const isLegacyFlatSeries =
       localSeasons.length === 0 &&
       sMeta.seasonNumber === 1 &&
-      localAllEpisodes.length > 0
-    ) {
-      localEpisodes = localAllEpisodes;
-    } else {
-      isNewSeason = true;
+      localAllEpisodes.length > 0;
+
+    const matchedSeasonIds = new Set<string>();
+    let matchedCount = 0;
+    let unmatchedCount = 0;
+
+    for (const ep of sMeta.episodes) {
+      let localEp: ClaimableEpisode | null = matchEpisode(
+        sMeta.seasonNumber,
+        ep.episode_number,
+      );
+      if (!localEp && isLegacyFlatSeries) {
+        localEp =
+          localAllEpisodes.find((e) => e.order === ep.episode_number) ?? null;
+      }
+
+      if (!localEp) {
+        unmatchedCount++;
+        continue;
+      }
+
+      matchedCount++;
+      if (localEp.seasonId) {
+        matchedSeasonIds.add(localEp.seasonId);
+      }
+
+      const incomingTitle = ep.name || `Episode ${ep.episode_number}`;
+      const incomingOverview = ep.overview ?? null;
+      const incomingThumbnail = ep.still_path
+        ? ep.still_path.startsWith("http")
+          ? ep.still_path
+          : `https://image.tmdb.org/t/p/w500${ep.still_path}`
+        : null;
+      const incomingAirDate = ep.air_date
+        ? new Date(ep.air_date).toISOString().split("T")[0]
+        : null;
+      const oldAirDate = localEp.airDate
+        ? localEp.airDate instanceof Date
+          ? localEp.airDate.toISOString().split("T")[0]
+          : String(localEp.airDate).split("T")[0]
+        : null;
+
+      const titleChanged = (localEp.title ?? "") !== incomingTitle;
+      const overviewChanged =
+        (localEp.description ?? null) !== incomingOverview;
+      const thumbnailChanged =
+        (localEp.thumbnailUrl ?? null) !== incomingThumbnail;
+      const preserveAirDate = shouldPreserveAirDate(localEp);
+      const airDateChanged = preserveAirDate
+        ? false
+        : (oldAirDate ?? null) !== incomingAirDate;
+
+      if (
+        titleChanged ||
+        overviewChanged ||
+        thumbnailChanged ||
+        airDateChanged
+      ) {
+        episodeChanges.push({
+          seasonNumber: sMeta.seasonNumber,
+          episodeNumber: ep.episode_number,
+          oldTitle: localEp.title,
+          newTitle: incomingTitle,
+          oldOverview: localEp.description ?? null,
+          newOverview: incomingOverview,
+          oldThumbnailUrl: localEp.thumbnailUrl ?? null,
+          newThumbnailUrl: incomingThumbnail,
+          oldAirDate: oldAirDate ?? null,
+          newAirDate: preserveAirDate
+            ? (oldAirDate ?? null)
+            : (incomingAirDate ?? null),
+          titleChanged,
+          overviewChanged,
+          thumbnailChanged,
+          airDateChanged,
+        });
+      }
     }
 
-    const diff = isNewSeason
-      ? sMeta.episodes.length
-      : Math.max(0, sMeta.episodes.length - localEpisodes.length);
+    const matchedSeasonCount = matchedSeasonIds.size;
+    const isNewSeason =
+      !localSeason && matchedCount === 0 && !isLegacyFlatSeries;
+    const diff = isNewSeason ? sMeta.episodes.length : unmatchedCount;
+    const localEpisodeCount =
+      matchedSeasonCount > 1
+        ? matchedCount
+        : localSeason
+          ? (localSeason.episodes?.length ?? 0)
+          : isLegacyFlatSeries
+            ? localAllEpisodes.length
+            : matchedCount;
 
     let badgeText: string;
     let badgeType: SeasonSyncDiffItem["badgeType"];
+    let targetSeasonTitle: string | undefined;
 
     if (isNewSeason) {
       badgeText = `New Season (${sMeta.episodes.length} ${
@@ -131,12 +268,20 @@ export async function getTmdbSyncPreview<
       })`;
       badgeType = "new-season";
     } else if (diff > 0) {
-      badgeText = `+${diff} new ${diff === 1 ? "ep" : "eps"} (${localEpisodes.length} → ${sMeta.episodes.length})`;
+      if (ongoingSeason) {
+        badgeText = `+${diff} new ${diff === 1 ? "ep" : "eps"} → ${ongoingSeason.title}`;
+        targetSeasonTitle = ongoingSeason.title;
+      } else {
+        badgeText = `+${diff} new ${diff === 1 ? "ep" : "eps"} (${localEpisodeCount} → ${sMeta.episodes.length})`;
+      }
       badgeType = "new-eps";
     } else {
-      badgeText = `Existing (${localEpisodes.length} ${
-        localEpisodes.length === 1 ? "ep" : "eps"
-      })`;
+      badgeText =
+        matchedSeasonCount > 1
+          ? `Synced (${matchedCount} ${matchedCount === 1 ? "ep" : "eps"} across ${matchedSeasonCount} seasons)`
+          : `Existing (${localEpisodeCount} ${
+              localEpisodeCount === 1 ? "ep" : "eps"
+            })`;
       badgeType = "existing";
     }
 
@@ -144,73 +289,14 @@ export async function getTmdbSyncPreview<
       seasonNumber: sMeta.seasonNumber,
       name: sMeta.name ?? `Season ${sMeta.seasonNumber}`,
       incomingEpisodeCount: sMeta.episodes.length,
-      localEpisodeCount: localEpisodes.length,
+      localEpisodeCount,
       diff,
       isNewSeason,
       badgeText,
       badgeType,
+      ...(matchedSeasonCount > 1 ? { matchedSeasonCount } : {}),
+      ...(targetSeasonTitle !== undefined ? { targetSeasonTitle } : {}),
     });
-
-    if (!isNewSeason && localEpisodes.length > 0) {
-      for (const ep of sMeta.episodes) {
-        const localEp = localEpisodes.find(
-          (e) => e.order === ep.episode_number,
-        );
-        if (localEp) {
-          const incomingTitle = ep.name || `Episode ${ep.episode_number}`;
-          const incomingOverview = ep.overview ?? null;
-          const incomingThumbnail = ep.still_path
-            ? ep.still_path.startsWith("http")
-              ? ep.still_path
-              : `https://image.tmdb.org/t/p/w500${ep.still_path}`
-            : null;
-          const incomingAirDate = ep.air_date
-            ? new Date(ep.air_date).toISOString().split("T")[0]
-            : null;
-          const oldAirDate = localEp.airDate
-            ? localEp.airDate instanceof Date
-              ? localEp.airDate.toISOString().split("T")[0]
-              : String(localEp.airDate).split("T")[0]
-            : null;
-
-          const titleChanged = (localEp.title ?? "") !== incomingTitle;
-          const overviewChanged =
-            (localEp.description ?? null) !== incomingOverview;
-          const thumbnailChanged =
-            (localEp.thumbnailUrl ?? null) !== incomingThumbnail;
-          const preserveAirDate = shouldPreserveAirDate(localEp);
-          const airDateChanged = preserveAirDate
-            ? false
-            : (oldAirDate ?? null) !== incomingAirDate;
-
-          if (
-            titleChanged ||
-            overviewChanged ||
-            thumbnailChanged ||
-            airDateChanged
-          ) {
-            episodeChanges.push({
-              seasonNumber: sMeta.seasonNumber,
-              episodeNumber: ep.episode_number,
-              oldTitle: localEp.title,
-              newTitle: incomingTitle,
-              oldOverview: localEp.description ?? null,
-              newOverview: incomingOverview,
-              oldThumbnailUrl: localEp.thumbnailUrl ?? null,
-              newThumbnailUrl: incomingThumbnail,
-              oldAirDate: oldAirDate ?? null,
-              newAirDate: preserveAirDate
-                ? (oldAirDate ?? null)
-                : (incomingAirDate ?? null),
-              titleChanged,
-              overviewChanged,
-              thumbnailChanged,
-              airDateChanged,
-            });
-          }
-        }
-      }
-    }
   }
 
   const totalNewEpisodes = seasonDiffs.reduce(
@@ -287,27 +373,10 @@ export async function syncTmdb<
     maxOrderBySeasonId.set(s.id, maxInSeason);
   }
 
-  // Primary index: episodes already stamped with TMDB passport numbers.
-  const passportIndex = new Map<string, ClaimableEpisode>();
-  for (const e of localEpisodes) {
-    if (e.tmdbSeasonNumber != null && e.tmdbEpisodeNumber != null) {
-      passportIndex.set(`${e.tmdbSeasonNumber}:${e.tmdbEpisodeNumber}`, e);
-    }
-  }
-
-  // Fallback: episodes synced before passport tracking carry NULL
-  // passports. Match them by canonical (seasonNumber, order) once, then
-  // stamp the passport in-place.
-  const fallbackIndex = new Map<string, ClaimableEpisode>();
-  const seasonNumberById = new Map<string, number | null>(
-    localSeasons.map((s) => [s.id, s.seasonNumber ?? null]),
+  const { matchEpisode } = buildEpisodeMatchIndices(
+    localSeasons,
+    localEpisodes,
   );
-  for (const e of localEpisodes) {
-    if (e.tmdbSeasonNumber == null || e.tmdbEpisodeNumber == null) {
-      const sn = seasonNumberById.get(e.seasonId);
-      if (sn != null) fallbackIndex.set(`${sn}:${e.order}`, e);
-    }
-  }
 
   // Scraper-first placeholders: episodes created by the ongoing scraper
   // ahead of TMDB carry NULL passports. They are enriched in place by
@@ -427,16 +496,12 @@ export async function syncTmdb<
           tmdbEpisodeNumber: episode.episode_number,
         });
 
-        const passportKey = `${season.seasonNumber}:${episode.episode_number}`;
-        let matched =
-          passportIndex.get(passportKey) ??
-          fallbackIndex.get(passportKey) ??
-          null;
-        // Avoid double-matching the same local row for two TMDB eps.
-        if (matched?.__claimed) matched = null;
+        const matched = matchEpisode(
+          season.seasonNumber,
+          episode.episode_number,
+        );
 
         if (matched) {
-          matched.__claimed = true;
           // Matched episode: update in-place via tx (episode repo's
           // updateEpisode doesn't expose TMDB passport fields).
           await tx
@@ -448,9 +513,20 @@ export async function syncTmdb<
 
         // Newly discovered TMDB episode: prefer enriching a scraper-first
         // placeholder in place so attached video sources survive.
-        const placeholderIdx = unclaimedPlaceholders.findIndex(
-          (p) => !p.__claimed,
+        const ongoingOffset = ongoingSeason?.episodeOffset ?? 0;
+        let placeholderIdx = unclaimedPlaceholders.findIndex(
+          (p) => !p.__claimed && p.order === episode.episode_number,
         );
+        if (placeholderIdx < 0 && ongoingOffset > 0) {
+          placeholderIdx = unclaimedPlaceholders.findIndex(
+            (p) =>
+              !p.__claimed &&
+              p.order + ongoingOffset === episode.episode_number,
+          );
+        }
+        if (placeholderIdx < 0) {
+          placeholderIdx = unclaimedPlaceholders.findIndex((p) => !p.__claimed);
+        }
         if (ongoingSeason && placeholderIdx >= 0) {
           const placeholder = unclaimedPlaceholders[placeholderIdx];
           placeholder.__claimed = true;

@@ -199,17 +199,23 @@ export function createOngoingScraperService<
           }
 
           const targetOrder = epNum + offset;
-          let matchedEpisode = seasonEpisodes.find(
-            (e) => e.order === targetOrder,
-          );
+          let matchedEpisode =
+            seasonEpisodes.find((e) => e.order === targetOrder) ??
+            seasonEpisodes.find((e) => e.tmdbEpisodeNumber === targetOrder);
           if (!matchedEpisode) {
             // Scraper-first ingestion: the provider released an episode TMDB
-            // hasn't indexed yet. Create a placeholder so sources attach
-            // immediately; a later TMDB sync enriches it in place.
+            // hasn't indexed yet. Create a placeholder sequentially at
+            // maxOrder + 1 so sources attach immediately; a later TMDB sync
+            // enriches it in place.
+            const maxOrder = seasonEpisodes.reduce(
+              (m, e) => Math.max(m, e.order ?? 0),
+              0,
+            );
+            const nextOrder = maxOrder + 1;
             const created = await episodeRepository.upsert({
               seasonId,
-              title: `Episode ${targetOrder}`,
-              order: targetOrder,
+              title: `Episode ${nextOrder}`,
+              order: nextOrder,
             });
             matchedEpisode = {
               ...created,
