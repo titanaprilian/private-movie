@@ -48,10 +48,12 @@ export function WatchToolbar({
 }: WatchToolbarProps) {
   const floatControlIndex = isEmbedSource ? 4 : 2;
 
+  const utilityButtonSizing = isEmbedSource ? 'flex-1 md:flex-none' : 'w-auto';
+
   return (
     <div
       data-testid="watch-controls"
-      className="flex items-center justify-between gap-2 sm:gap-3 flex-nowrap min-w-0"
+      className="flex items-center justify-between gap-2 sm:gap-3 flex-wrap md:flex-nowrap min-w-0"
     >
       {/* Group 1: Playback Controls (Prev / Next segmented pill group) */}
       <div
@@ -94,42 +96,46 @@ export function WatchToolbar({
       {/* Group 2: Utility Action Buttons (Reload / Open Tab for embeds, Float toggle always) */}
       <div
         data-testid="controls-utility-group"
-        className="order-2 flex items-center justify-center shrink-0 min-w-0"
+        className="order-3 md:order-2 w-full md:w-auto flex items-center justify-center min-w-0"
       >
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div
+          className={`flex items-center gap-1.5 sm:gap-2 ${isEmbedSource ? 'w-full md:w-auto' : 'w-auto'}`}
+        >
           {isEmbedSource && (
             <>
-              <ChunkyButton
-                type="button"
-                variant="outline"
-                size="sm"
-                ref={(el) => {
-                  if (controlsRefs) controlsRefs.current[2] = el;
-                }}
-                onClick={onReloadPlayer}
-                aria-label="Reload player"
-                title="Reload video player"
-                className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${focusRing(isSpatialMode, activeZone, focusIndex, 2)}`}
-              >
-                <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                <span className="hidden sm:inline">Reload</span>
-              </ChunkyButton>
+              <ChunkyTooltip content="Reload video player">
+                <ChunkyButton
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  ref={(el) => {
+                    if (controlsRefs) controlsRefs.current[2] = el;
+                  }}
+                  onClick={onReloadPlayer}
+                  aria-label="Reload player"
+                  className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${utilityButtonSizing} ${focusRing(isSpatialMode, activeZone, focusIndex, 2)}`}
+                >
+                  <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>Reload</span>
+                </ChunkyButton>
+              </ChunkyTooltip>
 
-              <ChunkyButton
-                type="button"
-                variant="blue"
-                size="sm"
-                ref={(el) => {
-                  if (controlsRefs) controlsRefs.current[3] = el;
-                }}
-                onClick={onOpenNewTab}
-                aria-label="Open in new tab"
-                title="Open stream in new tab"
-                className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 bg-[var(--blue)] ${focusRing(isSpatialMode, activeZone, focusIndex, 3)}`}
-              >
-                <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-                <span className="hidden sm:inline">Open Tab</span>
-              </ChunkyButton>
+              <ChunkyTooltip content="Open stream in new tab">
+                <ChunkyButton
+                  type="button"
+                  variant="blue"
+                  size="sm"
+                  ref={(el) => {
+                    if (controlsRefs) controlsRefs.current[3] = el;
+                  }}
+                  onClick={onOpenNewTab}
+                  aria-label="Open in new tab"
+                  className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 bg-[var(--blue)] ${utilityButtonSizing} ${focusRing(isSpatialMode, activeZone, focusIndex, 3)}`}
+                >
+                  <ExternalLink className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
+                  <span>Open Tab</span>
+                </ChunkyButton>
+              </ChunkyTooltip>
             </>
           )}
 
@@ -151,10 +157,10 @@ export function WatchToolbar({
               onClick={onToggleFloating}
               aria-label="Toggle floating mini-player"
               aria-pressed={isFloatingEnabled}
-              className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${focusRing(isSpatialMode, activeZone, focusIndex, floatControlIndex)}`}
+              className={`min-h-[44px] rounded-full font-display text-xs sm:text-sm px-2.5 py-1.5 sm:px-4 sm:py-2 ${utilityButtonSizing} ${focusRing(isSpatialMode, activeZone, focusIndex, floatControlIndex)}`}
             >
               <PictureInPicture2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
-              <span className="hidden sm:inline">Float</span>
+              <span>Float</span>
             </ChunkyButton>
           </ChunkyTooltip>
         </div>
@@ -163,7 +169,7 @@ export function WatchToolbar({
       {/* Group 3: Stream Configuration / Server Selector Chip — docked to the right */}
       <div
         data-testid="controls-server-group"
-        className="order-3 shrink min-w-0 flex items-center justify-end"
+        className="order-2 md:order-3 flex-1 md:flex-none min-w-0 flex items-center justify-end"
       >
         <ChunkySelect
           value={String(activeSourceIndex)}
@@ -178,7 +184,7 @@ export function WatchToolbar({
             }}
             aria-label="Server selector"
             data-testid="server-selector"
-            className={`rounded-full font-display w-auto max-w-[150px] min-[400px]:max-w-[200px] sm:max-w-none sm:w-64 shrink-0 min-h-[44px] ${
+            className={`rounded-full font-display w-auto min-w-0 max-w-full md:max-w-[220px] lg:max-w-none lg:w-64 min-h-[44px] ${
               isSpatialMode &&
               activeZone === 'controls' &&
               focusIndex === serverControlIndex
