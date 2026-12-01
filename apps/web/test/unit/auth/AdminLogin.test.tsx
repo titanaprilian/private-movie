@@ -54,9 +54,18 @@ describe('AdminLoginForm', () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it('submits credentials to useAuthStore and navigates to /admin on success', async () => {
+  it('submits credentials to useAuthStore and navigates to /admin on admin success', async () => {
     const loginSpy = vi.fn().mockImplementation(async () => {
-      useAuthStore.setState({ isAuthenticated: true });
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: {
+          id: '1',
+          email: 'admin@example.com',
+          name: 'Admin',
+          role: 'admin',
+          createdAt: new Date(),
+        },
+      });
       return true;
     });
     useAuthStore.setState({ login: loginSpy });
@@ -76,6 +85,49 @@ describe('AdminLoginForm', () => {
       })
     );
     expect(navigateMock).toHaveBeenCalledWith({ to: '/admin' });
+  });
+
+  it('rejects viewer accounts, logs out, shows error, and does not navigate or call onSuccess', async () => {
+    const onSuccess = vi.fn();
+    const logoutSpy = vi.fn().mockImplementation(async () => {
+      useAuthStore.setState({
+        isAuthenticated: false,
+        user: null,
+        error: null,
+      });
+    });
+    const loginSpy = vi.fn().mockImplementation(async () => {
+      useAuthStore.setState({
+        isAuthenticated: true,
+        user: {
+          id: '2',
+          email: 'viewer@example.com',
+          name: 'Viewer',
+          role: 'viewer',
+          createdAt: new Date(),
+        },
+      });
+      return true;
+    });
+    useAuthStore.setState({ login: loginSpy, logout: logoutSpy });
+
+    const { user } = renderWithProviders(
+      <AdminLoginForm onSuccess={onSuccess} />
+    );
+    await user.type(
+      screen.getByLabelText('Admin identity'),
+      'viewer@example.com'
+    );
+    await user.type(screen.getByLabelText('Password'), 'supersecret');
+    await user.click(screen.getByRole('button', { name: /enter console/i }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('This account does not have admin access.');
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(useAuthStore.getState().user).toBeNull();
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 
   it('displays a shake error message when authentication fails', async () => {

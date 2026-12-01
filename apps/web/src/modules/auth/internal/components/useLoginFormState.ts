@@ -7,11 +7,13 @@ import { loginSchema, type LoginSchema } from '../schema';
 export interface UseLoginFormStateOptions {
   onSuccess?: () => void;
   defaultRedirect?: string;
+  requireAdmin?: boolean;
 }
 
 export function useLoginFormState({
   onSuccess,
   defaultRedirect = '/admin',
+  requireAdmin = false,
 }: UseLoginFormStateOptions = {}) {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
@@ -29,14 +31,24 @@ export function useLoginFormState({
 
   const onSubmit = async (values: LoginSchema) => {
     const success = await login(values);
-    if (success) {
-      if (onSuccess) {
-        onSuccess();
-      } else {
-        navigate({ to: defaultRedirect });
-      }
+    if (!success) {
+      return false;
     }
-    return success;
+
+    if (requireAdmin && useAuthStore.getState().user?.role !== 'admin') {
+      await useAuthStore.getState().logout();
+      useAuthStore.setState({
+        error: 'This account does not have admin access.',
+      });
+      return false;
+    }
+
+    if (onSuccess) {
+      onSuccess();
+    } else {
+      navigate({ to: defaultRedirect });
+    }
+    return true;
   };
 
   const isPending = form.formState.isSubmitting || isLoadingState;

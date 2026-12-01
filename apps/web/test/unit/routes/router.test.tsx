@@ -84,6 +84,7 @@ describe('Router integration - /admin auth guard & relocated pages', () => {
         id: '1',
         email: 'admin@example.com',
         name: 'Admin',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -109,6 +110,7 @@ describe('Router integration - /admin auth guard & relocated pages', () => {
         id: '1',
         email: 'admin@example.com',
         name: 'Admin',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -134,6 +136,7 @@ describe('Router integration - /admin auth guard & relocated pages', () => {
         id: '1',
         email: 'admin@example.com',
         name: 'Admin',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -150,6 +153,56 @@ describe('Router integration - /admin auth guard & relocated pages', () => {
     await router.load();
 
     expect(router.state.location.pathname).toBe('/admin/profile');
+  });
+
+  it('allows /admin/users when authenticated as admin', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '1',
+        email: 'admin@example.com',
+        name: 'Admin',
+        role: 'admin',
+        createdAt: new Date(),
+      },
+    });
+
+    const memoryHistory = createMemoryHistory({
+      initialEntries: ['/admin/users'],
+    });
+
+    const router = createRouter({
+      routeTree,
+      history: memoryHistory,
+    });
+
+    await router.load();
+
+    expect(router.state.location.pathname).toBe('/admin/users');
+  });
+
+  it('redirects authenticated viewer away from /admin and /admin/login to /', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '2',
+        email: 'viewer@example.com',
+        name: 'Viewer',
+        role: 'viewer',
+        createdAt: new Date(),
+      },
+    });
+
+    for (const path of ['/admin', '/admin/users', '/admin/login']) {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({ initialEntries: [path] }),
+      });
+
+      await router.load();
+
+      expect(router.state.location.pathname).toBe('/');
+    }
   });
 
   it('allows root / without authentication', async () => {

@@ -88,13 +88,14 @@ describe('/admin route', () => {
     expect(redirect).not.toHaveBeenCalled();
   });
 
-  it('does not redirect if user is authenticated', async () => {
+  it('does not redirect if user is authenticated as admin', async () => {
     useAuthStore.setState({
       isAuthenticated: true,
       user: {
         id: '1',
         email: 'test@example.com',
         name: 'Test',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -106,6 +107,29 @@ describe('/admin route', () => {
     await expect(beforeLoad({})).resolves.toBeUndefined();
     expect(checkAuthMock).not.toHaveBeenCalled();
     expect(redirect).not.toHaveBeenCalled();
+  });
+
+  it('redirects authenticated viewer to /', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '2',
+        email: 'viewer@example.com',
+        name: 'Viewer',
+        role: 'viewer',
+        createdAt: new Date(),
+      },
+    });
+
+    const checkAuthMock = vi.fn();
+    useAuthStore.setState({ checkAuth: checkAuthMock });
+
+    const beforeLoad = getBeforeLoad();
+    await expect(
+      beforeLoad({ location: { pathname: '/admin' } })
+    ).rejects.toEqual({ to: '/' });
+    expect(checkAuthMock).not.toHaveBeenCalled();
+    expect(redirect).toHaveBeenCalledWith({ to: '/' });
   });
 
   it('renders AdminPage layout wrapping Outlet with Shell', () => {
