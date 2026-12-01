@@ -4,7 +4,7 @@ import {
   redirect,
   useLocation,
 } from '@tanstack/react-router';
-import { checkAuthSession } from '@/modules/auth';
+import { checkAdminSession } from '@/modules/auth';
 import { Shell } from '@/modules/shell';
 
 export const Route = createFileRoute('/admin')({
@@ -15,12 +15,18 @@ export const Route = createFileRoute('/admin')({
       return;
     }
 
-    const isAuthenticated = await checkAuthSession();
+    const status = await checkAdminSession();
 
-    if (!isAuthenticated) {
+    if (status === 'unauthenticated') {
       throw redirect({
         to: '/admin/login',
         search: { redirect: undefined },
+      });
+    }
+
+    if (status === 'forbidden_viewer') {
+      throw redirect({
+        to: '/',
       });
     }
   },

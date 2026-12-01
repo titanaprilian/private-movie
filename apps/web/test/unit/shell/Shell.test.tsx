@@ -117,6 +117,10 @@ describe('Shell layout component', () => {
     expect(storageLinks.length).toBeGreaterThan(0);
     expect(storageLinks[0]).toHaveAttribute('href', '/admin/storage');
 
+    const usersLinks = screen.getAllByRole('link', { name: /users/i });
+    expect(usersLinks.length).toBeGreaterThan(0);
+    expect(usersLinks[0]).toHaveAttribute('href', '/admin/users');
+
     expect(screen.queryByText('Analytics')).not.toBeInTheDocument();
     expect(screen.queryByText('Customers')).not.toBeInTheDocument();
     expect(screen.queryByText('Orders')).not.toBeInTheDocument();

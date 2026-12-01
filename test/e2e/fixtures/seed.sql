@@ -10,8 +10,8 @@ DELETE FROM users;
 DELETE FROM system;
 
 -- Test User: test@example.com / password123
-INSERT INTO users (id, name, email, password_hash, created_at, failed_attempts)
-VALUES ('user-e2e-1', 'Test Admin', 'test@example.com', '$2b$10$/W0WAoqhJkNoV5..MEq/JujDUTCAusr5xBksbG6JLv84XMq2H4bay', '2026-01-01 00:00:00+00', 0);
+INSERT INTO users (id, name, email, password_hash, role, created_at, failed_attempts)
+VALUES ('user-e2e-1', 'Test Admin', 'test@example.com', '$2b$10$/W0WAoqhJkNoV5..MEq/JujDUTCAusr5xBksbG6JLv84XMq2H4bay', 'admin', '2026-01-01 00:00:00+00', 0);
 
 -- System Settings
 INSERT INTO system (id, key, value, created_at)

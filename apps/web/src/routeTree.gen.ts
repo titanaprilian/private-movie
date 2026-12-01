@@ -17,6 +17,7 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminGenresRouteImport } from './routes/admin/genres'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminProfileRouteImport } from './routes/admin/profile'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as GenresSlugRouteImport } from './routes/genres.$slug'
 import { Route as GuideAdblockRouteImport } from './routes/guide.adblock'
 import { Route as WatchSeriesIdRouteImport } from './routes/watch.$seriesId'
@@ -65,6 +66,11 @@ const AdminProfileRoute = AdminProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const GenresSlugRoute = GenresSlugRouteImport.update({
   id: '/genres/$slug',
   path: '/genres/$slug',
@@ -109,6 +115,7 @@ export interface FileRoutesByFullPath {
   '/admin/genres': typeof AdminGenresRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/users': typeof AdminUsersRoute
   '/genres/$slug': typeof GenresSlugRoute
   '/guide/adblock': typeof GuideAdblockRoute
   '/watch/$seriesId': typeof WatchSeriesIdRoute
@@ -125,6 +132,7 @@ export interface FileRoutesByTo {
   '/admin/genres': typeof AdminGenresRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/users': typeof AdminUsersRoute
   '/genres/$slug': typeof GenresSlugRoute
   '/guide/adblock': typeof GuideAdblockRoute
   '/watch/$seriesId': typeof WatchSeriesIdRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/admin/genres': typeof AdminGenresRoute
   '/admin/login': typeof AdminLoginRoute
   '/admin/profile': typeof AdminProfileRoute
+  '/admin/users': typeof AdminUsersRoute
   '/genres/$slug': typeof GenresSlugRoute
   '/guide/adblock': typeof GuideAdblockRoute
   '/watch/$seriesId': typeof WatchSeriesIdRoute
@@ -162,6 +171,7 @@ export interface FileRouteTypes {
     | '/admin/genres'
     | '/admin/login'
     | '/admin/profile'
+    | '/admin/users'
     | '/genres/$slug'
     | '/guide/adblock'
     | '/watch/$seriesId'
@@ -178,6 +188,7 @@ export interface FileRouteTypes {
     | '/admin/genres'
     | '/admin/login'
     | '/admin/profile'
+    | '/admin/users'
     | '/genres/$slug'
     | '/guide/adblock'
     | '/watch/$seriesId'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/admin/genres'
     | '/admin/login'
     | '/admin/profile'
+    | '/admin/users'
     | '/genres/$slug'
     | '/guide/adblock'
     | '/watch/$seriesId'
@@ -273,6 +285,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProfileRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/genres/$slug': {
       id: '/genres/$slug'
       path: '/genres/$slug'
@@ -329,6 +348,7 @@ interface AdminRouteChildren {
   AdminGenresRoute: typeof AdminGenresRoute
   AdminLoginRoute: typeof AdminLoginRoute
   AdminProfileRoute: typeof AdminProfileRoute
+  AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminStorageSeriesIdRoute: typeof AdminStorageSeriesIdRoute
   AdminVideosSeriesIdRoute: typeof AdminVideosSeriesIdRoute
@@ -340,6 +360,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminGenresRoute: AdminGenresRoute,
   AdminLoginRoute: AdminLoginRoute,
   AdminProfileRoute: AdminProfileRoute,
+  AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminStorageSeriesIdRoute: AdminStorageSeriesIdRoute,
   AdminVideosSeriesIdRoute: AdminVideosSeriesIdRoute,

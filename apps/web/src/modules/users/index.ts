@@ -1,3 +1,4 @@
+export { UserManager } from './internal/UserManager';
 export { UserTable } from './internal/components/UserTable';
 export { CreateUserDialog } from './internal/components/CreateUserDialog';
 export { EditUserDialog } from './internal/components/EditUserDialog';

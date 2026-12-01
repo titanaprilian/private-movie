@@ -60,6 +60,9 @@ export const useAuth = () => {
   };
 };
 
+export type AdminSessionStatus =
+  'authenticated_admin' | 'forbidden_viewer' | 'unauthenticated';
+
 export async function checkAuthSession(): Promise<boolean> {
   const store = useAuthStore.getState();
 
@@ -68,6 +71,17 @@ export async function checkAuthSession(): Promise<boolean> {
   }
 
   return useAuthStore.getState().isAuthenticated;
+}
+
+export async function checkAdminSession(): Promise<AdminSessionStatus> {
+  const isAuthenticated = await checkAuthSession();
+  if (!isAuthenticated) {
+    return 'unauthenticated';
+  }
+
+  return useAuthStore.getState().user?.role === 'admin'
+    ? 'authenticated_admin'
+    : 'forbidden_viewer';
 }
 
 export {
