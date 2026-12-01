@@ -109,6 +109,8 @@ export interface SeasonDiffItem {
   isNewSeason: boolean;
   badgeText: string;
   badgeType: 'existing' | 'new-eps' | 'new-season';
+  matchedSeasonCount?: number;
+  targetSeasonTitle?: string | null;
 }
 
 // ─── Archive job DTOs ───────────────────────────────────────────────────────
