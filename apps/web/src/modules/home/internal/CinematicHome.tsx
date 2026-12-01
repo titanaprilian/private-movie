@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useInputMode } from '@/hooks/useInputMode';
-import { PublicNavbar } from '@/modules/navigation';
+import { PublicFooter, PublicNavbar } from '@/modules/navigation';
 import { SeriesDetailDialog } from '@/modules/videos';
 import { useHomeFeedNav } from './hooks/useHomeFeedNav';
 import { homeFeedQueryOptions, type MediaRecentlyAddedEpisode } from './api';
@@ -79,63 +79,73 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans">
+      <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans">
         <PublicNavbar />
-        <HomeFeedHeroSkeleton />
-        <div className="relative z-30 pb-20 -mt-10 space-y-4">
-          <HomeFeedRowSkeleton />
-          <HomeFeedRowSkeleton />
-          <HomeFeedRowSkeleton />
+        <div className="flex-1">
+          <HomeFeedHeroSkeleton />
+          <div className="relative z-30 pb-20 -mt-10 space-y-4">
+            <HomeFeedRowSkeleton />
+            <HomeFeedRowSkeleton />
+            <HomeFeedRowSkeleton />
+          </div>
         </div>
+        <PublicFooter />
       </div>
     );
   }
 
   if (isError) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans">
+      <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans">
         <PublicNavbar />
-        <HomeFeedErrorState onRetry={() => refetch()} />
+        <div className="flex-1">
+          <HomeFeedErrorState onRetry={() => refetch()} />
+        </div>
+        <PublicFooter />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans selection:bg-red-600 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans selection:bg-red-600 selection:text-white">
       <PublicNavbar />
-      {/* Hero Banner / Slider Section */}
-      <HomeHeroSlider
-        heroes={heroesList}
-        activeIndex={activeIndex}
-        onSelectIndex={setActiveIndex}
-        onPrev={prevSlide}
-        onNext={nextSlide}
-        onPauseChange={setIsPaused}
-        isSpatialMode={isSpatialMode}
-        focusedRow={focusedRow}
-        focusedItem={focusedItem}
-        onPlay={(seriesId) =>
-          navigate({ to: '/watch/$seriesId', params: { seriesId } })
-        }
-        onMoreInfo={() => setDetailOpen(true)}
-      />
+      <div className="flex-1">
+        {/* Hero Banner / Slider Section */}
+        <HomeHeroSlider
+          heroes={heroesList}
+          activeIndex={activeIndex}
+          onSelectIndex={setActiveIndex}
+          onPrev={prevSlide}
+          onNext={nextSlide}
+          onPauseChange={setIsPaused}
+          isSpatialMode={isSpatialMode}
+          focusedRow={focusedRow}
+          focusedItem={focusedItem}
+          onPlay={(seriesId) =>
+            navigate({ to: '/watch/$seriesId', params: { seriesId } })
+          }
+          onMoreInfo={() => setDetailOpen(true)}
+        />
 
-      {/* Content Carousel Rows */}
-      <div className="relative z-30 pb-20 -mt-10 space-y-4">
-        {carouselRows.map((row, idx) => (
-          <HomeCarouselRow
-            key={row.id}
-            row={row}
-            rowIndex={idx + 1}
-            focusedRow={focusedRow}
-            focusedItem={focusedItem}
-            isSpatialMode={isSpatialMode}
-          />
-        ))}
-        {recentlyAddedEpisodes.length > 0 && (
-          <RecentlyAddedEpisodesRow episodes={recentlyAddedEpisodes} />
-        )}
+        {/* Content Carousel Rows */}
+        <div className="relative z-30 pb-20 -mt-10 space-y-4">
+          {carouselRows.map((row, idx) => (
+            <HomeCarouselRow
+              key={row.id}
+              row={row}
+              rowIndex={idx + 1}
+              focusedRow={focusedRow}
+              focusedItem={focusedItem}
+              isSpatialMode={isSpatialMode}
+            />
+          ))}
+          {recentlyAddedEpisodes.length > 0 && (
+            <RecentlyAddedEpisodesRow episodes={recentlyAddedEpisodes} />
+          )}
+        </div>
       </div>
+
+      <PublicFooter />
 
       <SeriesDetailDialog
         series={currentHero}

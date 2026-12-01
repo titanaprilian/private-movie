@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useLocation } from '@tanstack/react-router';
+import { useLocation } from '@tanstack/react-router';
 import { ChevronDown, Menu, Search, X } from 'lucide-react';
 import { genresQueryOptions } from '@/modules/genres';
 import { CatalogSearch } from '@/modules/search';
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/popover';
 import type { SeriesItem } from '@/modules/videos';
 import { useUIStore } from '@/store/uiStore';
+import { SafeLink } from './SafeLink';
 import {
   PILL_VISIBLE_GENRES_LG,
   PILL_VISIBLE_GENRES_MD,
@@ -26,68 +27,6 @@ function useCurrentPath() {
     return typeof window !== 'undefined' ? window.location.pathname : '/';
   }
 }
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function SafeLink({
-  to,
-  params,
-  className,
-  children,
-  onClick,
-  ariaLabel,
-}: {
-  to: string;
-  params?: any;
-  className?: string;
-  children: React.ReactNode;
-  onClick?: () => void;
-  ariaLabel?: string;
-}) {
-  try {
-    useLocation();
-    if (params && to.includes('$')) {
-      return (
-        <Link
-          to={to as any}
-          params={params as any}
-          className={className}
-          onClick={onClick}
-          aria-label={ariaLabel}
-        >
-          {children}
-        </Link>
-      );
-    }
-    return (
-      <Link
-        to={to as any}
-        className={className}
-        onClick={onClick}
-        aria-label={ariaLabel}
-      >
-        {children}
-      </Link>
-    );
-  } catch {
-    const href = params
-      ? Object.entries(params).reduce(
-          (acc: string, [k, v]) => acc.replace(`$${k}`, String(v)),
-          to
-        )
-      : to;
-    return (
-      <a
-        href={href}
-        className={className}
-        onClick={onClick}
-        aria-label={ariaLabel}
-      >
-        {children}
-      </a>
-    );
-  }
-}
-/* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function PublicNavbar() {
   const { data: genres = [] } = useQuery(genresQueryOptions());
