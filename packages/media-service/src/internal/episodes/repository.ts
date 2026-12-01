@@ -84,7 +84,7 @@ export interface EpisodeRepository {
   list(params: EpisodeListParams): Promise<EpisodeListResult>;
   updateEpisode(
     id: string,
-    input: Partial<UpdateEpisodeInput>,
+    input: Partial<UpdateEpisodeInput> & { airDate?: Date | null },
   ): Promise<EpisodeWithVideoSources>;
   updateOrders(items: EpisodeOrderUpdateInput[]): Promise<void>;
   deleteEpisode(id: string): Promise<EpisodeRow>;
@@ -249,7 +249,7 @@ export function createEpisodeRepositoryInternal<
 
     async updateEpisode(
       id: string,
-      input: Partial<UpdateEpisodeInput>,
+      input: Partial<UpdateEpisodeInput> & { airDate?: Date | null },
     ): Promise<EpisodeWithVideoSources> {
       const now = new Date();
       const updateData: Record<string, unknown> = {
@@ -259,6 +259,7 @@ export function createEpisodeRepositoryInternal<
       if (input.title !== undefined) updateData.title = input.title;
       if (input.description !== undefined)
         updateData.description = input.description;
+      if (input.airDate !== undefined) updateData.airDate = input.airDate;
 
       const [row] = await db
         .update(episodes)

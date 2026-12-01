@@ -13,6 +13,7 @@ import type {
   SeriesWithEpisodes,
 } from "../../../src/internal/series/repository";
 import type { VideoSourceRepository } from "../../../src/internal/video-sources/repository";
+import type { EpisodeRepository } from "../../../src/internal/episodes/repository";
 import type { SeriesRow } from "@repo/db";
 
 describe("createBulkServiceInternal (unit)", () => {
@@ -215,6 +216,7 @@ describe("createBulkServiceInternal (unit)", () => {
           calculatedOrder: 1,
           matchedLocalEpisodeId: "ep-1",
           matchStatus: "matched",
+          scrapedDate: null,
         },
         {
           scrapedTitle: "Test Anime Episode 2 Sub Indo",
@@ -223,6 +225,7 @@ describe("createBulkServiceInternal (unit)", () => {
           calculatedOrder: 2,
           matchedLocalEpisodeId: "ep-2",
           matchStatus: "matched",
+          scrapedDate: null,
         },
         {
           scrapedTitle: "Test Anime Episode 2.5 Recap",
@@ -231,6 +234,7 @@ describe("createBulkServiceInternal (unit)", () => {
           calculatedOrder: null,
           matchedLocalEpisodeId: null,
           matchStatus: "unmatched",
+          scrapedDate: null,
         },
         {
           scrapedTitle: "Test Anime Special OVA",
@@ -239,6 +243,7 @@ describe("createBulkServiceInternal (unit)", () => {
           calculatedOrder: null,
           matchedLocalEpisodeId: null,
           matchStatus: "unmatched",
+          scrapedDate: null,
         },
         {
           scrapedTitle: "Test Anime Episode 99 Sub Indo",
@@ -247,6 +252,7 @@ describe("createBulkServiceInternal (unit)", () => {
           calculatedOrder: 99,
           matchedLocalEpisodeId: null,
           matchStatus: "unmatched",
+          scrapedDate: null,
         },
       ]);
     });
@@ -342,6 +348,7 @@ describe("createBulkServiceInternal (unit)", () => {
         calculatedOrder: 13,
         matchedLocalEpisodeId: "ep-13",
         matchStatus: "matched",
+        scrapedDate: null,
       });
     });
 
@@ -518,6 +525,7 @@ describe("createBulkServiceInternal (unit)", () => {
         calculatedOrder: 1,
         matchedLocalEpisodeId: null,
         matchStatus: "unmatched",
+        scrapedDate: null,
       });
     });
 
@@ -623,6 +631,65 @@ describe("createBulkServiceInternal (unit)", () => {
       expect(result.localEpisodes).toHaveLength(2);
       expect(result.scrapedEpisodes[0].matchedLocalEpisodeId).toBe("ep-dup-1");
     });
+
+    it("includes parsed ISO scrapedDate when scrapedEp.date is parseable and null otherwise", async () => {
+      const seriesRow: SeriesRow = {
+        id: "series-dates",
+        title: "Dated Anime",
+        description: null,
+        posterUrl: null,
+        type: "tv",
+        tmdbId: null,
+        tmdbSyncStatus: "PENDING",
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      const mockSeriesRepo: Pick<
+        SeriesRepository,
+        "findById" | "findByIdWithEpisodes"
+      > = {
+        findById: vi.fn().mockResolvedValue(seriesRow),
+        findByIdWithEpisodes: vi.fn().mockResolvedValue(null),
+      };
+
+      const mockPreviewScrape = vi.fn().mockResolvedValue({
+        episodes: [
+          {
+            title: "Dated Anime Episode 1 Sub Indo",
+            url: "https://otakudesu.cloud/ep1",
+            date: "15 Mei 2026",
+          },
+          {
+            title: "Dated Anime Episode 2 Sub Indo",
+            url: "https://otakudesu.cloud/ep2",
+            date: "not-a-date",
+          },
+          {
+            title: "Dated Anime Episode 3 Sub Indo",
+            url: "https://otakudesu.cloud/ep3",
+            date: null,
+          },
+        ],
+      });
+
+      const service = createBulkServiceInternal(dummyDb, {
+        previewScrapeSeries: mockPreviewScrape,
+        seriesRepository: mockSeriesRepo,
+      });
+
+      const result = await service.previewBulkSources({
+        seriesId: "series-dates",
+        sourceUrl: "https://otakudesu.cloud/anime/dated",
+        source: "otakudesu",
+      });
+
+      expect(result.scrapedEpisodes[0]?.scrapedDate).toBe(
+        "2026-05-15T00:00:00.000Z",
+      );
+      expect(result.scrapedEpisodes[1]?.scrapedDate).toBeNull();
+      expect(result.scrapedEpisodes[2]?.scrapedDate).toBeNull();
+    });
   });
 
   describe("saveBulkSources", () => {
@@ -718,6 +785,80 @@ describe("createBulkServiceInternal (unit)", () => {
         skippedCount: 0,
       });
       expect(mockVideoSourceRepo.upsert).not.toHaveBeenCalled();
+    });
+
+    it("updates episode airDate when scrapedDate is parseable and skips when omitted, null, or invalid", async () => {
+      const mockVideoSourceRepo: Pick<VideoSourceRepository, "upsert"> = {
+        upsert: vi.fn().mockResolvedValue({} as never),
+      };
+      const mockEpisodeRepo: Pick<EpisodeRepository, "updateEpisode"> = {
+        updateEpisode: vi.fn().mockResolvedValue({} as never),
+      };
+
+      const service = createBulkServiceInternal(dummyDb, {
+        previewScrapeSeries: vi.fn(),
+        videoSourceRepository: mockVideoSourceRepo,
+        episodeRepository: mockEpisodeRepo,
+      });
+
+      const result = await service.saveBulkSources({
+        seriesId: "series-1",
+        mappings: [
+          {
+            episodeId: "ep-1",
+            scrapedDate: "2026-05-15T00:00:00.000Z",
+            videoSources: [
+              {
+                type: "embed",
+                url: "https://stream.example/embed1",
+                label: "StreamSB",
+              },
+            ],
+          },
+          {
+            episodeId: "ep-2",
+            scrapedDate: null,
+            videoSources: [
+              {
+                type: "embed",
+                url: "https://stream.example/embed2",
+                label: "StreamSB",
+              },
+            ],
+          },
+          {
+            episodeId: "ep-3",
+            scrapedDate: "unparseable-date",
+            videoSources: [
+              {
+                type: "embed",
+                url: "https://stream.example/embed3",
+                label: "StreamSB",
+              },
+            ],
+          },
+          {
+            episodeId: "ep-4",
+            videoSources: [
+              {
+                type: "embed",
+                url: "https://stream.example/embed4",
+                label: "StreamSB",
+              },
+            ],
+          },
+        ],
+      });
+
+      expect(result).toEqual({
+        success: true,
+        savedCount: 4,
+        skippedCount: 0,
+      });
+      expect(mockEpisodeRepo.updateEpisode).toHaveBeenCalledTimes(1);
+      expect(mockEpisodeRepo.updateEpisode).toHaveBeenCalledWith("ep-1", {
+        airDate: new Date(Date.UTC(2026, 4, 15)),
+      });
     });
   });
 
