@@ -25,11 +25,22 @@ function parseEpisodeDurationToSeconds(
   return 0;
 }
 
+function formatReleaseDate(value?: Date | string | null): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return '';
+    return trimmed.split('T')[0] ?? '';
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toISOString().split('T')[0] ?? '';
+}
+
 export function getEpisodeReleaseDate(episode: EpisodeTableEpisode): string {
-  if (!episode.createdAt) return '';
-  return typeof episode.createdAt === 'string'
-    ? (episode.createdAt.split('T')[0] ?? '')
-    : (new Date(episode.createdAt).toISOString().split('T')[0] ?? '');
+  return (
+    formatReleaseDate(episode.airDate) || formatReleaseDate(episode.createdAt)
+  );
 }
 
 export function useEpisodeTable({

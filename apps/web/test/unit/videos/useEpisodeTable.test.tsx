@@ -1,6 +1,7 @@
 import { renderHook, act } from '../../utils';
 import { describe, expect, it, vi } from 'vitest';
 import { useEpisodeTable } from '@/modules/videos/internal/seasons';
+import { getEpisodeReleaseDate } from '@/modules/videos/internal/seasons/hooks/useEpisodeTable';
 import type { SeriesDetails } from '@/modules/videos/internal/api';
 
 type Ep = SeriesDetails['episodes'][number];
@@ -165,5 +166,98 @@ describe('useEpisodeTable', () => {
       result.current.handleToggleSelectAll(true);
     });
     expect(result.current.allVisibleSelected).toBe(true);
+  });
+
+  it('sorts by releaseDate using airDate when present and falling back to createdAt', () => {
+    const episodesWithAirDate = [
+      {
+        id: 'ep-later-air',
+        title: 'Later Air Date',
+        order: 1,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        airDate: '2025-10-20T00:00:00.000Z',
+      },
+      {
+        id: 'ep-earlier-air',
+        title: 'Earlier Air Date',
+        order: 2,
+        createdAt: '2026-01-02T00:00:00.000Z',
+        airDate: '2025-10-05T00:00:00.000Z',
+      },
+      {
+        id: 'ep-fallback-created',
+        title: 'Fallback CreatedAt',
+        order: 3,
+        createdAt: '2026-01-03T00:00:00.000Z',
+        airDate: null,
+      },
+    ] as unknown as Ep[];
+
+    const { result } = renderHook(() =>
+      useEpisodeTable({ episodes: episodesWithAirDate })
+    );
+    act(() => {
+      result.current.handleSort('releaseDate');
+    });
+    expect(result.current.sortedEpisodes.map((e) => e.id)).toEqual([
+      'ep-earlier-air',
+      'ep-later-air',
+      'ep-fallback-created',
+    ]);
+  });
+});
+
+describe('getEpisodeReleaseDate', () => {
+  it('prefers airDate ISO string over createdAt', () => {
+    const ep = {
+      id: 'ep-1',
+      title: 'Ep 1',
+      airDate: '2024-04-12T00:00:00.000Z',
+      createdAt: '2026-01-01T00:00:00.000Z',
+    } as unknown as Ep;
+    expect(getEpisodeReleaseDate(ep)).toBe('2024-04-12');
+  });
+
+  it('formats airDate Date instance as YYYY-MM-DD', () => {
+    const ep = {
+      id: 'ep-2',
+      title: 'Ep 2',
+      airDate: new Date('2024-05-03T15:30:00.000Z'),
+      createdAt: '2026-01-01T00:00:00.000Z',
+    } as unknown as Ep;
+    expect(getEpisodeReleaseDate(ep)).toBe('2024-05-03');
+  });
+
+  it('falls back to createdAt when airDate is null, undefined, or empty', () => {
+    const withNull = {
+      id: 'ep-3',
+      title: 'Ep 3',
+      airDate: null,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    } as unknown as Ep;
+    const withUndefined = {
+      id: 'ep-4',
+      title: 'Ep 4',
+      createdAt: new Date('2026-02-02T00:00:00.000Z'),
+    } as unknown as Ep;
+    const withEmpty = {
+      id: 'ep-5',
+      title: 'Ep 5',
+      airDate: '   ',
+      createdAt: '2026-03-03T00:00:00.000Z',
+    } as unknown as Ep;
+
+    expect(getEpisodeReleaseDate(withNull)).toBe('2026-01-01');
+    expect(getEpisodeReleaseDate(withUndefined)).toBe('2026-02-02');
+    expect(getEpisodeReleaseDate(withEmpty)).toBe('2026-03-03');
+  });
+
+  it('returns empty string when both airDate and createdAt are missing', () => {
+    const ep = {
+      id: 'ep-6',
+      title: 'Ep 6',
+      airDate: null,
+    } as unknown as Ep;
+    expect(getEpisodeReleaseDate(ep)).toBe('');
   });
 });
