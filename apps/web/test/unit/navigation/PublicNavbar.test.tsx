@@ -135,8 +135,9 @@ describe('PublicNavbar component', () => {
     expect(navbar.className).toContain('top-0');
     expect(navbar.className).toContain('z-50');
     const surface = screen.getByTestId('public-navbar-surface');
-    expect(surface.className).toContain('backdrop-blur-sm');
-    expect(surface.className).toContain('bg-[var(--bg)]/75');
+    expect(surface.className).toContain('bg-transparent');
+    expect(surface.className).toContain('border-transparent');
+    expect(surface.className).toContain('shadow-none');
     expect(surface.className).toContain('w-full');
     expect(surface.className).not.toContain('max-w-7xl');
   });
@@ -270,11 +271,27 @@ describe('PublicNavbar component', () => {
 
     renderWithProviders(<RouterProvider router={router} />);
 
+    const header = await screen.findByTestId('public-navbar');
+    expect(
+      header.parentElement?.querySelector(
+        'div[aria-hidden="true"].h-\\[76px\\]'
+      )
+    ).toBeNull();
+
     const surface = await screen.findByTestId('public-navbar-surface');
+    const wrapper = surface.parentElement!;
     expect(surface.dataset.scrolled).toBe('false');
     expect(surface.className).toContain('motion-reduce:transition-none');
-    expect(surface.className).toContain('duration-200');
-    expect(surface.className).not.toContain('rounded-full');
+    expect(surface.className).toContain('duration-500');
+    expect(surface.className).toContain('bg-transparent');
+    expect(surface.className).toContain('border-transparent');
+    expect(surface.className).toContain('shadow-none');
+    expect(surface.className).toContain('max-w-full');
+    expect(surface.className).toContain('rounded-[0px]');
+    expect(wrapper.className).toContain('transition-[padding]');
+    expect(wrapper.className).toContain('duration-500');
+    expect(wrapper.className).toContain('pt-0');
+    expect(wrapper.className).toContain('px-0');
 
     // Scroll into hysteresis band (30px) from top: should stay in top state
     Object.defineProperty(window, 'scrollY', { value: 30, configurable: true });
@@ -289,10 +306,20 @@ describe('PublicNavbar component', () => {
     await waitFor(() => {
       expect(surface.dataset.scrolled).toBe('true');
     });
-    expect(surface.className).toContain('rounded-full');
-    expect(surface.className).toContain('max-w-5xl');
-    expect(surface.className).toContain('bg-[var(--surface)]/95');
-    expect(surface.className).toContain('shadow-xl');
+    expect(surface.className).toContain('rounded-[28px]');
+    expect(surface.className).toContain('max-w-7xl');
+    expect(surface.className).toContain(
+      'bg-[color-mix(in_srgb,var(--bg)_70%,transparent)]'
+    );
+    expect(surface.className).toContain('backdrop-blur-md');
+    expect(surface.className).toContain(
+      'border-[color-mix(in_srgb,var(--border)_50%,transparent)]'
+    );
+    expect(surface.className).toContain('shadow-lg');
+    expect(surface.className).toContain('shadow-black/20');
+    expect(wrapper.className).toContain('pt-3');
+    expect(wrapper.className).toContain('px-3');
+    expect(wrapper.className).toContain('md:px-8');
 
     // Scroll back into hysteresis band (35px): stays in pill state
     Object.defineProperty(window, 'scrollY', { value: 35, configurable: true });
@@ -321,7 +348,8 @@ describe('PublicNavbar component', () => {
 
     const surface = await screen.findByTestId('public-navbar-surface');
     expect(surface.dataset.scrolled).toBe('true');
-    expect(surface.className).toContain('rounded-full');
+    expect(surface.className).toContain('rounded-[28px]');
+    expect(surface.className).toContain('max-w-7xl');
   });
 
   it('collapses overflow bigGenres into a More Radix Popover in pill mode and highlights active overflow genre', async () => {

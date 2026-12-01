@@ -102,20 +102,70 @@ test.describe("PublicNavbar Scroll Pill", () => {
     expect(topBox).not.toBeNull();
     expect(topBox!.width).toBeGreaterThanOrEqual(1270);
 
+    const topStyles = await surface.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        backgroundColor: s.backgroundColor,
+        borderRadius: s.borderRadius,
+      };
+    });
+    expect(topStyles.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    expect(topStyles.borderRadius).toBe("0px");
+
+    const hero = page
+      .locator('[data-testid="hero-empty"], [data-testid="hero-slider"]')
+      .first();
+    await expect(hero).toBeVisible();
+    const heroBox = await hero.boundingBox();
+    expect(heroBox).not.toBeNull();
+    expect(heroBox!.y).toBeLessThanOrEqual(1);
+
     await ensureScrollable(page);
     await page.evaluate(() => window.scrollTo(0, 140));
 
     await expect(surface).toHaveAttribute("data-scrolled", "true");
-    await page.waitForTimeout(260);
+    await expect
+      .poll(async () => (await surface.boundingBox())?.width ?? 9999, {
+        timeout: 2000,
+      })
+      .toBeLessThanOrEqual(1218);
+    await page.waitForTimeout(550);
 
     const pillBox = await surface.boundingBox();
     expect(pillBox).not.toBeNull();
-    expect(pillBox!.width).toBeLessThanOrEqual(1030);
+    // 1280px viewport with md:px-8 (32px each side) -> 1216px pill width (< 1280px max-w-7xl)
+    expect(pillBox!.width).toBeLessThanOrEqual(1218);
     expect(pillBox!.y).toBeGreaterThanOrEqual(10);
 
     const leftGap = pillBox!.x;
     const rightGap = 1280 - (pillBox!.x + pillBox!.width);
     expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(4);
+
+    const pillStyles = await surface.evaluate((el) => {
+      const s = getComputedStyle(el);
+      const w = el.parentElement ? getComputedStyle(el.parentElement) : null;
+      return {
+        backgroundColor: s.backgroundColor,
+        backdropFilter:
+          s.backdropFilter ||
+          (s as unknown as { webkitBackdropFilter?: string })
+            .webkitBackdropFilter ||
+          "",
+        borderRadius: s.borderRadius,
+        transitionProperty: s.transitionProperty,
+        transitionDuration: s.transitionDuration,
+        wrapperTransitionProperty: w?.transitionProperty ?? "",
+        wrapperTransitionDuration: w?.transitionDuration ?? "",
+      };
+    });
+    expect(pillStyles.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(pillStyles.backdropFilter).toContain("blur");
+    expect(pillStyles.borderRadius).toBe("28px");
+    expect(pillStyles.transitionProperty).toContain("max-width");
+    expect(pillStyles.transitionProperty).toContain("border-radius");
+    expect(pillStyles.transitionDuration).toContain("0.5s");
+    expect(pillStyles.wrapperTransitionProperty).toContain("padding");
+    expect(pillStyles.wrapperTransitionDuration).toContain("0.5s");
 
     // Search popover aligns within the pill's horizontal bounds
     await page.getByTestId("search-toggle").click();
@@ -175,7 +225,7 @@ test.describe("PublicNavbar Scroll Pill", () => {
     await ensureScrollable(page);
     await page.evaluate(() => window.scrollTo(0, 140));
     await expect(surface).toHaveAttribute("data-scrolled", "true");
-    await page.waitForTimeout(260);
+    await page.waitForTimeout(550);
 
     const pillBox = await surface.boundingBox();
     expect(pillBox).not.toBeNull();
