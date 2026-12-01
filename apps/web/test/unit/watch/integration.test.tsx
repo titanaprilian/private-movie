@@ -33,6 +33,9 @@ vi.mock('@/lib/api', async (importOriginal) => {
   return {
     ...actual,
     api: {
+      genres: {
+        get: () => Promise.resolve({ data: { data: [] } }),
+      },
       series: new Proxy(
         {},
         {
@@ -361,7 +364,7 @@ describe('SeriesWatchView Integration (Data Fetching & State Wiring)', () => {
     expect(screen.getByRole('button', { name: /next/i })).toBeDisabled();
   });
 
-  it('handles navigation lifecycle between series overview, player mode, back buttons, breadcrumbs, and browser history changes', async () => {
+  it('handles navigation lifecycle between series overview, player mode, series tag pill, and browser history changes', async () => {
     const mockGet = vi.fn().mockResolvedValue({
       data: { data: mockSeriesPayload },
     });
@@ -376,9 +379,9 @@ describe('SeriesWatchView Integration (Data Fetching & State Wiring)', () => {
       expect(screen.getByTestId('series-hero-banner')).toBeInTheDocument();
     });
 
-    // Top back button in overview mode uses referrer-safe routing (falls back to /)
-    const overviewBackBtn = screen.getByRole('button', { name: 'Back' });
-    await user.click(overviewBackBtn);
+    // Shared PublicNavbar is mounted at the shell level and WatchTopNav is absent
+    expect(screen.getByTestId('public-navbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('watch-top-nav')).not.toBeInTheDocument();
 
     // Step 2: Transition into player mode via episode card click
     const ep1Card = screen.getByRole('button', {
@@ -388,15 +391,17 @@ describe('SeriesWatchView Integration (Data Fetching & State Wiring)', () => {
 
     expect(screen.getByTestId('watch-player')).toBeInTheDocument();
     expect(screen.getByTestId('active-episode-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('public-navbar')).toBeInTheDocument();
+    expect(screen.queryByTestId('watch-top-nav')).not.toBeInTheDocument();
 
-    // Step 3: Click series title breadcrumb in player mode to return to overview
-    const breadcrumbBtn = screen.getByRole('button', {
-      name: 'Real DB Series Title',
-    });
+    // Step 3: Click series-tag-pill in player mode to return to overview
+    const breadcrumbBtn = screen.getByTestId('series-tag-pill');
+    expect(breadcrumbBtn).toHaveTextContent('Real DB Series Title');
     await user.click(breadcrumbBtn);
 
     expect(screen.queryByTestId('watch-player')).not.toBeInTheDocument();
     expect(screen.getByTestId('series-hero-banner')).toBeInTheDocument();
+    expect(screen.getByTestId('public-navbar')).toBeInTheDocument();
 
     // Step 4: Re-enter player mode
     const ep2Card = screen.getByRole('button', {
@@ -405,11 +410,8 @@ describe('SeriesWatchView Integration (Data Fetching & State Wiring)', () => {
     await user.click(ep2Card);
     expect(screen.getByTestId('watch-player')).toBeInTheDocument();
 
-    // Step 5: Click top "Back to Overview" button in player mode
-    const playerBackBtn = screen.getByRole('button', {
-      name: /back to series overview/i,
-    });
-    await user.click(playerBackBtn);
+    // Step 5: Click series-tag-pill again to return to overview
+    await user.click(screen.getByTestId('series-tag-pill'));
     expect(screen.queryByTestId('watch-player')).not.toBeInTheDocument();
     expect(screen.getByTestId('series-hero-banner')).toBeInTheDocument();
 

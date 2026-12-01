@@ -1,3 +1,4 @@
+import { PublicNavbar } from '@/modules/navigation';
 import type { SeriesWatchViewProps } from './types';
 import { useSeriesWatchView } from './hooks';
 import {
@@ -43,13 +44,11 @@ export function SeriesWatchView(props: SeriesWatchViewProps) {
       data-testid="watch-view"
       style={{ colorScheme: 'dark' }}
     >
+      <PublicNavbar />
       {!selectedEpisodeId ? (
         <WatchOverviewMode
           series={series}
-          onBackToCatalog={view.handleBackToHome}
-          isBackFocused={view.backFocused}
           isSpatialMode={view.isSpatialMode}
-          backRef={view.backRef as unknown as React.Ref<HTMLButtonElement>}
           onPlay={view.handlePlayFirstEpisode}
           isPlayDisabled={!view.firstPlayableEpisode}
           isPlayFocused={
@@ -71,9 +70,7 @@ export function SeriesWatchView(props: SeriesWatchViewProps) {
         <WatchPlayerMode
           series={series}
           onBackToOverview={view.handleBackToOverview}
-          isBackFocused={view.backFocused}
           isSpatialMode={view.isSpatialMode}
-          backRef={view.backRef as unknown as React.Ref<HTMLButtonElement>}
           activeSource={view.activeSource}
           episodeThumbnailUrl={view.activeEpisode?.thumbnailUrl}
           episodeTitle={view.activeEpisode?.title}

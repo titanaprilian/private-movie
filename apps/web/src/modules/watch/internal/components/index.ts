@@ -9,7 +9,6 @@ export { WatchPlayerFrame } from './WatchPlayerFrame';
 export { WatchToolbar } from './WatchToolbar';
 export { ActiveEpisodeCard } from './ActiveEpisodeCard';
 export { AdblockWarningDialog } from './AdblockWarningDialog';
-export { WatchTopNav } from './WatchTopNav';
 export { EpisodeExplorer } from './EpisodeExplorer';
 export { EpisodeCard } from './EpisodeCard';
 export { EpisodeRow } from './EpisodeRow';

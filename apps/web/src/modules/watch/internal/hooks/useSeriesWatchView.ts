@@ -15,7 +15,7 @@ import type {
 } from '../types';
 import { formatEmbedUrl } from '@/lib/media';
 import { useInputMode } from '@/hooks/useInputMode';
-import { formatDuration, navigateBackToCatalog } from '../utils';
+import { formatDuration } from '../utils';
 
 /**
  * Coordinator hook for the series watch view. Owns series data fetching,
@@ -40,20 +40,6 @@ export function useSeriesWatchView({
   // player, so "Back to Overview" must replace the player entry instead
   // of pushing — otherwise Back from overview returns to the player loop.
   const enteredDirectlyToPlayerRef = useRef(Boolean(initialEpisodeId));
-
-  // Return to the catalogue: in-app visitors go back through router
-  // history so scroll position is restored; direct external entries with
-  // no in-app history fall back to the home route instead of being
-  // ejected from the app.
-  const handleBackToHome = () => {
-    navigateBackToCatalog(router, () => {
-      if (navigate) {
-        navigate({ to: '/' });
-      } else if (typeof window !== 'undefined') {
-        window.location.href = '/';
-      }
-    });
-  };
 
   const {
     data: querySeries,
@@ -153,7 +139,7 @@ export function useSeriesWatchView({
     iframeRef,
   });
 
-  const { backRef, playRef, controlsRefs, episodeRefs } = useWatchSpatialFocus({
+  const { playRef, controlsRefs, episodeRefs } = useWatchSpatialFocus({
     hasSeries,
     isSpatialMode,
     activeZone,
@@ -182,7 +168,6 @@ export function useSeriesWatchView({
   const sources = activeEpisode?.videoSources ?? [];
   const seasons = series?.seasons ?? [];
 
-  const backFocused = isSpatialMode && activeZone === 'back';
   const playerFocused = isSpatialMode && activeZone === 'player';
 
   // Find first playable episode across the entire series to play for Episode 1 CTA
@@ -342,7 +327,6 @@ export function useSeriesWatchView({
     activeZone,
     focusIndex,
     iframeRef,
-    backRef,
     playRef,
     controlsRefs,
     episodeRefs,
@@ -353,10 +337,8 @@ export function useSeriesWatchView({
     firstPlayableEpisode,
     isEmbedSource,
     serverControlIndex,
-    backFocused,
     playerFocused,
     formattedEpisodeDuration,
-    handleBackToHome,
     handleSelectEpisode,
     handleGoToPrevEpisode,
     handleGoToNextEpisode,
