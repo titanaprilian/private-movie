@@ -3,12 +3,24 @@ import { renderWithProviders, screen } from '../../utils';
 import { AdblockGuideView } from '@/modules/guide';
 
 describe('AdblockGuideView', () => {
-  it('renders the header and platform section headings', () => {
-    renderWithProviders(<AdblockGuideView />);
+  it('renders PublicNavbar, PublicFooter, and Chunky header without legacy DOCS_REF', () => {
+    const { container } = renderWithProviders(<AdblockGuideView />);
+
+    expect(
+      screen.getByRole('navigation', { name: /main navigation/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('pt-24');
 
     expect(
       screen.getByRole('heading', { level: 1, name: /adblock setup guide/i })
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/DOCS_REF:\s*GUIDE-ADB-01/i)
+    ).not.toBeInTheDocument();
+
     expect(
       screen.getByRole('heading', { level: 2, name: /^Desktop$/i })
     ).toBeInTheDocument();
@@ -18,6 +30,13 @@ describe('AdblockGuideView', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: /^iOS & iPadOS$/i })
     ).toBeInTheDocument();
+
+    // ChunkyCard geometry is used and legacy flat classes are absent
+    expect(
+      container.querySelectorAll('.rounded-2xl.border-2.border-b-4').length
+    ).toBeGreaterThanOrEqual(4);
+    expect(container.querySelector('.bg-card')).not.toBeInTheDocument();
+    expect(container.querySelector('.border-c')).not.toBeInTheDocument();
   });
 
   it('keeps platform sections collapsed by default and reveals instructions on click', async () => {
