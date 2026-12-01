@@ -265,6 +265,7 @@ export interface AdminBulkSourceItem {
   episodeOrder: number;
   episodeTitle: string;
   sourceUrl: string;
+  scrapedDate?: string | null;
   matchedEpisodeId?: string | null;
   videoSources: Array<{
     label: string;

@@ -1,4 +1,9 @@
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { parseScrapedDate } from "@repo/media-scraper";
+import {
+  createEpisodeRepositoryInternal,
+  type EpisodeRepository,
+} from "../episodes/repository";
 import {
   createSeriesRepositoryInternal,
   SeriesNotFoundError,
@@ -29,6 +34,7 @@ export interface ScrapedBulkEpisodeItem {
   calculatedOrder: number | null;
   matchedLocalEpisodeId: string | null;
   matchStatus: "matched" | "unmatched";
+  scrapedDate?: string | null;
 }
 
 export interface BulkPreviewLocalEpisodeItem {
@@ -56,6 +62,7 @@ export interface BulkSourceItemVideoSource {
 export interface BulkSourceItem {
   episodeId: string | null;
   videoSources: BulkSourceItemVideoSource[];
+  scrapedDate?: string | null;
 }
 
 export interface SaveBulkSourcesInput {
@@ -88,6 +95,7 @@ export interface BulkServiceDependencies {
     "findById" | "findByIdWithEpisodes"
   >;
   videoSourceRepository?: Pick<VideoSourceRepository, "upsert">;
+  episodeRepository?: Pick<EpisodeRepository, "updateEpisode">;
 }
 
 export function createBulkServiceInternal<
@@ -109,6 +117,8 @@ export function createBulkServiceInternal<
       s3StorageService: options?.s3StorageService,
       storageProviderRegistry: options?.storageProviderRegistry,
     });
+  const episodeRepository =
+    deps.episodeRepository ?? createEpisodeRepositoryInternal(db);
 
   return {
     async previewBulkSources(
@@ -174,6 +184,8 @@ export function createBulkServiceInternal<
             }
           }
 
+          const parsedDate = parseScrapedDate(scrapedEp.date);
+
           return {
             scrapedTitle: scrapedEp.title,
             scrapedUrl: scrapedEp.url,
@@ -181,6 +193,7 @@ export function createBulkServiceInternal<
             calculatedOrder,
             matchedLocalEpisodeId,
             matchStatus,
+            scrapedDate: parsedDate ? parsedDate.toISOString() : null,
           };
         });
 
@@ -206,6 +219,14 @@ export function createBulkServiceInternal<
             label: vs.label,
             quality: vs.quality ?? null,
           });
+        }
+        if (mapping.scrapedDate) {
+          const parsedDate = parseScrapedDate(mapping.scrapedDate);
+          if (parsedDate !== null) {
+            await episodeRepository.updateEpisode(mapping.episodeId, {
+              airDate: parsedDate,
+            });
+          }
         }
         savedCount++;
       }

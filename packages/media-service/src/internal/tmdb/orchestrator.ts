@@ -32,6 +32,15 @@ import {
 // The flag is set in-process only; it is never persisted.
 type ClaimableEpisode = EpisodeWithVideoSources & { __claimed?: boolean };
 
+function shouldPreserveAirDate(
+  ep:
+    | Pick<EpisodeWithVideoSources, "airDate" | "videoSources">
+    | null
+    | undefined,
+): boolean {
+  return (ep?.videoSources?.length ?? 0) > 0 && ep?.airDate != null;
+}
+
 // ────────────────────────────────────────────────────────────────────────────
 // importTmdb
 // ────────────────────────────────────────────────────────────────────────────
@@ -169,7 +178,10 @@ export async function getTmdbSyncPreview<
             (localEp.description ?? null) !== incomingOverview;
           const thumbnailChanged =
             (localEp.thumbnailUrl ?? null) !== incomingThumbnail;
-          const airDateChanged = (oldAirDate ?? null) !== incomingAirDate;
+          const preserveAirDate = shouldPreserveAirDate(localEp);
+          const airDateChanged = preserveAirDate
+            ? false
+            : (oldAirDate ?? null) !== incomingAirDate;
 
           if (
             titleChanged ||
@@ -187,7 +199,9 @@ export async function getTmdbSyncPreview<
               oldThumbnailUrl: localEp.thumbnailUrl ?? null,
               newThumbnailUrl: incomingThumbnail,
               oldAirDate: oldAirDate ?? null,
-              newAirDate: incomingAirDate ?? null,
+              newAirDate: preserveAirDate
+                ? (oldAirDate ?? null)
+                : (incomingAirDate ?? null),
               titleChanged,
               overviewChanged,
               thumbnailChanged,
@@ -395,15 +409,23 @@ export async function syncTmdb<
             : `https://image.tmdb.org/t/p/w500${episode.still_path}`
           : null;
         const title = episode.name || `Episode ${episode.episode_number}`;
-        const episodeMeta = {
+        const incomingAirDate = episode.air_date
+          ? new Date(episode.air_date)
+          : null;
+        const baseEpisodeMeta = {
           title,
           description: episode.overview,
           thumbnailUrl,
           rating: episode.vote_average ? String(episode.vote_average) : null,
-          airDate: episode.air_date ? new Date(episode.air_date) : null,
           duration: episode.runtime || null,
           updatedAt: new Date(),
         };
+        const buildEpisodeSet = (preserveAirDate: boolean) => ({
+          ...baseEpisodeMeta,
+          ...(preserveAirDate ? {} : { airDate: incomingAirDate }),
+          tmdbSeasonNumber: season.seasonNumber,
+          tmdbEpisodeNumber: episode.episode_number,
+        });
 
         const passportKey = `${season.seasonNumber}:${episode.episode_number}`;
         let matched =
@@ -419,11 +441,7 @@ export async function syncTmdb<
           // updateEpisode doesn't expose TMDB passport fields).
           await tx
             .update(episodes)
-            .set({
-              ...episodeMeta,
-              tmdbSeasonNumber: season.seasonNumber,
-              tmdbEpisodeNumber: episode.episode_number,
-            })
+            .set(buildEpisodeSet(shouldPreserveAirDate(matched)))
             .where(eq(episodes.id, matched.id));
           continue;
         }
@@ -438,11 +456,7 @@ export async function syncTmdb<
           placeholder.__claimed = true;
           await tx
             .update(episodes)
-            .set({
-              ...episodeMeta,
-              tmdbSeasonNumber: season.seasonNumber,
-              tmdbEpisodeNumber: episode.episode_number,
-            })
+            .set(buildEpisodeSet(shouldPreserveAirDate(placeholder)))
             .where(eq(episodes.id, placeholder.id));
           continue;
         }
@@ -473,6 +487,12 @@ export async function syncTmdb<
           isUnassigned = true;
         }
 
+        const existingAtSlot = targetSeasonId
+          ? localEpisodes.find(
+              (e) => e.seasonId === targetSeasonId && e.order === targetOrder,
+            )
+          : undefined;
+
         await tx
           .insert(episodes)
           .values({
@@ -483,7 +503,7 @@ export async function syncTmdb<
             description: episode.overview,
             thumbnailUrl,
             rating: episode.vote_average ? String(episode.vote_average) : null,
-            airDate: episode.air_date ? new Date(episode.air_date) : null,
+            airDate: incomingAirDate,
             duration: episode.runtime || null,
             tmdbSeasonNumber: season.seasonNumber,
             tmdbEpisodeNumber: episode.episode_number,
@@ -493,11 +513,7 @@ export async function syncTmdb<
           })
           .onConflictDoUpdate({
             target: [episodes.seasonId, episodes.order],
-            set: {
-              ...episodeMeta,
-              tmdbSeasonNumber: season.seasonNumber,
-              tmdbEpisodeNumber: episode.episode_number,
-            },
+            set: buildEpisodeSet(shouldPreserveAirDate(existingAtSlot)),
           });
       }
     }
