@@ -182,32 +182,27 @@ export function PublicNavbar() {
 
   return (
     <>
-      <div className="h-[76px]" aria-hidden="true" />
       <header
         data-testid="public-navbar"
         className="fixed top-0 left-0 right-0 z-50 h-[76px] pointer-events-none"
+        style={{
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+          paddingLeft: 'env(safe-area-inset-left, 0px)',
+          paddingRight: 'env(safe-area-inset-right, 0px)',
+        }}
       >
         <div
-          className="w-full"
-          style={{
-            paddingTop: isScrolled
-              ? 'calc(0.75rem + env(safe-area-inset-top, 0px))'
-              : 'env(safe-area-inset-top, 0px)',
-            paddingLeft: isScrolled
-              ? 'env(safe-area-inset-left, 0px)'
-              : undefined,
-            paddingRight: isScrolled
-              ? 'env(safe-area-inset-right, 0px)'
-              : undefined,
-          }}
+          className={`w-full transition-[padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isScrolled ? 'pt-3 px-3 sm:px-6 md:px-8' : 'pt-0 px-0'
+          }`}
         >
           <div
             data-testid="public-navbar-surface"
             data-scrolled={isScrolled ? 'true' : 'false'}
-            className={`relative pointer-events-auto transition-all duration-200 ease-out motion-reduce:transition-none ${
+            className={`relative mx-auto w-full pointer-events-auto border transition-[max-width,height,padding,border-radius,background-color,border-color,box-shadow,backdrop-filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
               isScrolled
-                ? 'mx-3 sm:mx-6 md:mx-auto max-w-5xl h-[56px] rounded-full border-2 border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur-md shadow-xl px-4 sm:px-5'
-                : 'w-full h-[76px] border-b border-[var(--border)]/40 bg-[var(--bg)]/75 backdrop-blur-sm px-8 md:px-16'
+                ? 'max-w-7xl h-[56px] rounded-[28px] border-[color-mix(in_srgb,var(--border)_50%,transparent)] bg-[color-mix(in_srgb,var(--bg)_70%,transparent)] backdrop-blur-md shadow-lg shadow-black/20 px-4 sm:px-5'
+                : 'max-w-full h-[76px] rounded-[0px] border-transparent bg-transparent shadow-none px-8 md:px-16'
             }`}
           >
             <div className="w-full h-full flex items-center justify-between gap-3 sm:gap-4">
@@ -220,7 +215,7 @@ export function PublicNavbar() {
                   <img
                     src={brandLogoSrc}
                     alt="Private Movie"
-                    className={`w-auto transition-all duration-200 ease-out motion-reduce:transition-none ${
+                    className={`w-auto transition-[height] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                       isScrolled ? 'h-8' : 'h-10'
                     }`}
                   />
