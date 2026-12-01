@@ -209,6 +209,8 @@ export interface SeasonSyncDiffItem {
   isNewSeason: boolean;
   badgeText: string;
   badgeType: "existing" | "new-eps" | "new-season";
+  matchedSeasonCount?: number;
+  targetSeasonTitle?: string | null;
 }
 
 export interface TmdbSyncPreviewResult {

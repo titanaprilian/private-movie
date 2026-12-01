@@ -376,4 +376,370 @@ describe("createOngoingScraperService (unit boundaries)", () => {
     expect(secondDate.getTime()).toBeGreaterThanOrEqual(before);
     expect(secondDate.getTime()).toBeLessThanOrEqual(after);
   });
+
+  it("updates existing Season 2 Episode 2 in place via tmdbEpisodeNumber when scraped as Ep 2 with offset=14", async () => {
+    const seasonRow: SeasonRow = {
+      id: "s-2",
+      seriesId: "series-1",
+      title: "Season 2",
+      description: null,
+      posterUrl: null,
+      seasonNumber: 2,
+      status: "ongoing",
+      scraperUrl: "https://otakudesu.cloud/anime/s2",
+      source: "otakudesu",
+      episodeOffset: 14,
+      lastScrapedAt: null,
+      lastScrapeError: null,
+      tmdbSyncStatus: "SYNCED",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const seriesRow: SeriesRow = {
+      id: "series-1",
+      title: "The Ramparts of Ice",
+      description: null,
+      posterUrl: null,
+      backdropUrl: null,
+      logoUrl: null,
+      rating: null,
+      type: "tv",
+      tmdbId: 283428,
+      tmdbSyncStatus: "SYNCED",
+      isFeatured: false,
+      isOngoingHighlighted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const ep2 = {
+      id: "ep-s2-2",
+      seasonId: "s-2",
+      title: "Episode 16",
+      order: 2,
+      description: null,
+      duration: null,
+      thumbnailUrl: null,
+      rating: null,
+      airDate: null,
+      tmdbSeasonNumber: 1,
+      tmdbEpisodeNumber: 16,
+      isUnassigned: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      videoSources: [],
+    };
+
+    const mockSeasonsRepo = {
+      findById: vi.fn().mockResolvedValue(seasonRow),
+      updateSeason: vi.fn().mockResolvedValue(seasonRow),
+    } as unknown as SeasonsRepository;
+
+    const mockSeriesRepo = {
+      findById: vi.fn().mockResolvedValue(seriesRow),
+      findByIdWithEpisodes: vi.fn().mockResolvedValue({
+        ...seriesRow,
+        seasons: [{ ...seasonRow, episodes: [ep2] }],
+        episodes: [ep2],
+      }),
+    } as unknown as SeriesRepository;
+
+    const epUpsert = vi.fn();
+    const mockEpisodeRepo = {
+      upsert: epUpsert,
+      updateEpisode: vi.fn().mockResolvedValue(ep2),
+    } as unknown as EpisodeRepository;
+
+    const vsUpsert = vi.fn().mockResolvedValue({});
+    const mockVideoSourceRepo = {
+      upsert: vsUpsert,
+    } as unknown as VideoSourceRepository;
+
+    const mockMediaScraper = {
+      getProviderForUrl: vi.fn().mockReturnValue({
+        name: "otakudesu",
+        parseSeries: vi.fn().mockResolvedValue({
+          title: "The Ramparts of Ice",
+          episodes: [
+            {
+              title: "Episode 2 Sub Indo",
+              url: "https://otakudesu.cloud/ep-2",
+              date: "10 Mei 2026",
+            },
+          ],
+        }),
+        resolveVideoSources: vi.fn().mockResolvedValue([
+          {
+            type: "embed",
+            url: "https://stream.example/embed/16",
+            label: "StreamSB",
+            quality: "720p",
+          },
+        ]),
+      }),
+    } as unknown as typeof MediaScraper;
+
+    const service = createOngoingScraperService(dummyDb, {
+      seasonsRepository: mockSeasonsRepo,
+      seriesRepository: mockSeriesRepo,
+      episodeRepository: mockEpisodeRepo,
+      videoSourceRepository: mockVideoSourceRepo,
+      mediaScraper: mockMediaScraper,
+      fetchHtml: { get: vi.fn(), post: vi.fn() },
+    });
+
+    const result = await service.syncAndScrapeOngoingSeason("s-2");
+
+    expect(result.success).toBe(true);
+    expect(result.episodesScraped).toBe(1);
+    expect(epUpsert).not.toHaveBeenCalled();
+    expect(vsUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ episodeId: "ep-s2-2" }),
+    );
+  });
+
+  it("updates existing Season 2 Episode 2 in place via tmdbEpisodeNumber when scraped as Ep 16 with offset=0", async () => {
+    const seasonRow: SeasonRow = {
+      id: "s-2",
+      seriesId: "series-1",
+      title: "Season 2",
+      description: null,
+      posterUrl: null,
+      seasonNumber: 2,
+      status: "ongoing",
+      scraperUrl: "https://otakudesu.cloud/anime/s2",
+      source: "otakudesu",
+      episodeOffset: 0,
+      lastScrapedAt: null,
+      lastScrapeError: null,
+      tmdbSyncStatus: "SYNCED",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const seriesRow: SeriesRow = {
+      id: "series-1",
+      title: "The Ramparts of Ice",
+      description: null,
+      posterUrl: null,
+      backdropUrl: null,
+      logoUrl: null,
+      rating: null,
+      type: "tv",
+      tmdbId: 283428,
+      tmdbSyncStatus: "SYNCED",
+      isFeatured: false,
+      isOngoingHighlighted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const ep2 = {
+      id: "ep-s2-2",
+      seasonId: "s-2",
+      title: "Episode 16",
+      order: 2,
+      description: null,
+      duration: null,
+      thumbnailUrl: null,
+      rating: null,
+      airDate: null,
+      tmdbSeasonNumber: 1,
+      tmdbEpisodeNumber: 16,
+      isUnassigned: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      videoSources: [],
+    };
+
+    const mockSeasonsRepo = {
+      findById: vi.fn().mockResolvedValue(seasonRow),
+      updateSeason: vi.fn().mockResolvedValue(seasonRow),
+    } as unknown as SeasonsRepository;
+
+    const mockSeriesRepo = {
+      findById: vi.fn().mockResolvedValue(seriesRow),
+      findByIdWithEpisodes: vi.fn().mockResolvedValue({
+        ...seriesRow,
+        seasons: [{ ...seasonRow, episodes: [ep2] }],
+        episodes: [ep2],
+      }),
+    } as unknown as SeriesRepository;
+
+    const epUpsert = vi.fn();
+    const mockEpisodeRepo = {
+      upsert: epUpsert,
+      updateEpisode: vi.fn().mockResolvedValue(ep2),
+    } as unknown as EpisodeRepository;
+
+    const vsUpsert = vi.fn().mockResolvedValue({});
+    const mockVideoSourceRepo = {
+      upsert: vsUpsert,
+    } as unknown as VideoSourceRepository;
+
+    const mockMediaScraper = {
+      getProviderForUrl: vi.fn().mockReturnValue({
+        name: "otakudesu",
+        parseSeries: vi.fn().mockResolvedValue({
+          title: "The Ramparts of Ice",
+          episodes: [
+            {
+              title: "Episode 16 Sub Indo",
+              url: "https://otakudesu.cloud/ep-16",
+              date: "10 Mei 2026",
+            },
+          ],
+        }),
+        resolveVideoSources: vi.fn().mockResolvedValue([
+          {
+            type: "embed",
+            url: "https://stream.example/embed/16",
+            label: "StreamSB",
+            quality: "720p",
+          },
+        ]),
+      }),
+    } as unknown as typeof MediaScraper;
+
+    const service = createOngoingScraperService(dummyDb, {
+      seasonsRepository: mockSeasonsRepo,
+      seriesRepository: mockSeriesRepo,
+      episodeRepository: mockEpisodeRepo,
+      videoSourceRepository: mockVideoSourceRepo,
+      mediaScraper: mockMediaScraper,
+      fetchHtml: { get: vi.fn(), post: vi.fn() },
+    });
+
+    const result = await service.syncAndScrapeOngoingSeason("s-2");
+
+    expect(result.success).toBe(true);
+    expect(result.episodesScraped).toBe(1);
+    expect(epUpsert).not.toHaveBeenCalled();
+    expect(vsUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({ episodeId: "ep-s2-2" }),
+    );
+  });
+
+  it("inserts genuinely new episode placeholder sequentially at maxOrder + 1", async () => {
+    const seasonRow: SeasonRow = {
+      id: "s-2",
+      seriesId: "series-1",
+      title: "Season 2",
+      description: null,
+      posterUrl: null,
+      seasonNumber: 2,
+      status: "ongoing",
+      scraperUrl: "https://otakudesu.cloud/anime/s2",
+      source: "otakudesu",
+      episodeOffset: 14,
+      lastScrapedAt: null,
+      lastScrapeError: null,
+      tmdbSyncStatus: "SYNCED",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const seriesRow: SeriesRow = {
+      id: "series-1",
+      title: "The Ramparts of Ice",
+      description: null,
+      posterUrl: null,
+      backdropUrl: null,
+      logoUrl: null,
+      rating: null,
+      type: "tv",
+      tmdbId: 283428,
+      tmdbSyncStatus: "SYNCED",
+      isFeatured: false,
+      isOngoingHighlighted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    const existingEps = Array.from({ length: 14 }, (_, i) => ({
+      id: `ep-s2-${i + 1}`,
+      seasonId: "s-2",
+      title: `Episode ${i + 15}`,
+      order: i + 1,
+      description: null,
+      duration: null,
+      thumbnailUrl: null,
+      rating: null,
+      airDate: null,
+      tmdbSeasonNumber: 1,
+      tmdbEpisodeNumber: i + 15,
+      isUnassigned: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      videoSources: [{ id: `vs-${i + 1}` }],
+    }));
+
+    const mockSeasonsRepo = {
+      findById: vi.fn().mockResolvedValue(seasonRow),
+      updateSeason: vi.fn().mockResolvedValue(seasonRow),
+    } as unknown as SeasonsRepository;
+
+    const mockSeriesRepo = {
+      findById: vi.fn().mockResolvedValue(seriesRow),
+      findByIdWithEpisodes: vi.fn().mockResolvedValue({
+        ...seriesRow,
+        seasons: [{ ...seasonRow, episodes: existingEps }],
+        episodes: existingEps,
+      }),
+    } as unknown as SeriesRepository;
+
+    const epUpsert = vi.fn().mockResolvedValue({
+      id: "ep-s2-15",
+      seasonId: "s-2",
+      title: "Episode 15",
+      order: 15,
+    });
+    const mockEpisodeRepo = {
+      upsert: epUpsert,
+      updateEpisode: vi.fn(),
+    } as unknown as EpisodeRepository;
+
+    const mockVideoSourceRepo = {
+      upsert: vi.fn().mockResolvedValue({}),
+    } as unknown as VideoSourceRepository;
+
+    const mockMediaScraper = {
+      getProviderForUrl: vi.fn().mockReturnValue({
+        name: "otakudesu",
+        parseSeries: vi.fn().mockResolvedValue({
+          title: "The Ramparts of Ice",
+          episodes: [
+            {
+              title: "Episode 15 Sub Indo",
+              url: "https://otakudesu.cloud/ep-15",
+              date: "10 Mei 2026",
+            },
+          ],
+        }),
+        resolveVideoSources: vi.fn().mockResolvedValue([
+          {
+            type: "embed",
+            url: "https://stream.example/embed/29",
+            label: "StreamSB",
+            quality: "720p",
+          },
+        ]),
+      }),
+    } as unknown as typeof MediaScraper;
+
+    const service = createOngoingScraperService(dummyDb, {
+      seasonsRepository: mockSeasonsRepo,
+      seriesRepository: mockSeriesRepo,
+      episodeRepository: mockEpisodeRepo,
+      videoSourceRepository: mockVideoSourceRepo,
+      mediaScraper: mockMediaScraper,
+      fetchHtml: { get: vi.fn(), post: vi.fn() },
+    });
+
+    await service.syncAndScrapeOngoingSeason("s-2");
+
+    expect(epUpsert).toHaveBeenCalledWith({
+      seasonId: "s-2",
+      title: "Episode 15",
+      order: 15,
+    });
+  });
 });

@@ -42,25 +42,27 @@ export function SyncSeasonDiffList({
           {seasonDiffs.map((diffItem) => (
             <ChunkyCard
               key={diffItem.seasonNumber}
-              className="flex items-center justify-between p-2 text-sm"
+              className="flex items-center justify-between gap-2 p-2 text-sm"
             >
-              <div className="flex items-center gap-2">
-                <span className="font-sans text-[13px] font-extrabold text-[var(--muted)]">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 font-sans text-[13px] font-extrabold text-[var(--muted)]">
                   S{diffItem.seasonNumber}
                 </span>
-                <span className="font-bold text-[var(--ink)]">
+                <span className="truncate font-bold text-[var(--ink)]">
                   {diffItem.name}
                 </span>
               </div>
-              {diffItem.badgeType === 'existing' ? (
-                <MetaBadge>{diffItem.badgeText}</MetaBadge>
-              ) : (
-                <CountBadge
-                  tone={diffItem.badgeType === 'new-eps' ? 'green' : 'blue'}
-                >
-                  {diffItem.badgeText}
-                </CountBadge>
-              )}
+              <div className="shrink-0">
+                {diffItem.badgeType === 'existing' ? (
+                  <MetaBadge>{diffItem.badgeText}</MetaBadge>
+                ) : (
+                  <CountBadge
+                    tone={diffItem.badgeType === 'new-eps' ? 'green' : 'blue'}
+                  >
+                    {diffItem.badgeText}
+                  </CountBadge>
+                )}
+              </div>
             </ChunkyCard>
           ))}
         </div>
