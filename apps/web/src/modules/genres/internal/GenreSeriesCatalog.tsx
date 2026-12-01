@@ -6,7 +6,7 @@ import {
   SeriesPosterCard,
   type SeriesItem,
 } from '@/modules/videos';
-import { PublicNavbar } from '@/modules/navigation';
+import { PublicFooter, PublicNavbar } from '@/modules/navigation';
 import { ChunkyButton } from '@/components/ui/chunky-button';
 import { formatSlugFallback } from '@/lib/utils';
 import { ChunkyCard } from '@/components/ui/chunky-card';
@@ -120,9 +120,9 @@ export function GenreSeriesCatalog({
   const hasLoadedPages = items.length > 0;
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <PublicNavbar />
-      <div className="w-full px-8 md:px-16 py-8 pt-24">
+      <div className="flex-1 w-full px-8 md:px-16 py-8 pt-24">
         <h1 className="text-2xl md:text-3xl font-display font-extrabold">
           {genreName}
         </h1>
@@ -262,6 +262,7 @@ export function GenreSeriesCatalog({
           </>
         )}
       </div>
+      <PublicFooter />
     </div>
   );
 }
