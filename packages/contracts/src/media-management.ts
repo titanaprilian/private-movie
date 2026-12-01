@@ -282,6 +282,7 @@ export interface AdminPreviewBulkSourcesResponseData {
 
 export interface AdminScrapeSourcesRequest {
   sourceUrl: string;
+  scrapedDate?: string | null;
 }
 
 // TMDB preview, sync & import

@@ -143,6 +143,7 @@ export const ingestRoutes = (options: EpisodeRoutesOptions) => {
         const result = await mediaService.scrapeAndSaveSources(
           params.id,
           body.sourceUrl,
+          body.scrapedDate,
         );
         return successResponse(result);
       },

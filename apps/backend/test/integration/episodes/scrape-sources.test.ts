@@ -71,7 +71,9 @@ describe("POST /episodes/:id/scrape-sources", () => {
     headers = authHeaders(user.accessToken);
   });
 
-  async function createEpisodeFixture() {
+  async function createEpisodeFixture(fixtureOptions?: {
+    airDate?: Date | null;
+  }) {
     const seriesId = crypto.randomUUID();
     const now = new Date();
     await db.insert(series).values({
@@ -98,6 +100,7 @@ describe("POST /episodes/:id/scrape-sources", () => {
       title: "Episode 1",
       order: 1,
       seasonId,
+      airDate: fixtureOptions?.airDate ?? null,
       createdAt: now,
       updatedAt: now,
     });
@@ -288,5 +291,100 @@ describe("POST /episodes/:id/scrape-sources", () => {
     expect(
       savedSources.some((vs) => vs.url.includes("videobello.example.com")),
     ).toBe(true);
+  });
+
+  it("updates episode airDate when valid scrapedDate is provided", async () => {
+    const { episodeId } = await createEpisodeFixture();
+    const res = await request(app, {
+      method: "POST",
+      path: `/episodes/${episodeId}/scrape-sources`,
+      headers,
+      body: {
+        sourceUrl: "https://otakudesu.blog/episode/test-scrape-sources-ep-1/",
+        scrapedDate: "18 Agustus, 2026",
+      },
+    });
+
+    expect(res.status).toBe(200);
+    const body = res.body as {
+      data: { id: string; airDate: string | null };
+    };
+    expect(body.data.airDate).toBe("2026-08-18T00:00:00.000Z");
+
+    const [savedEpisode] = await db
+      .select()
+      .from(episodes)
+      .where(eq(episodes.id, episodeId));
+    expect(savedEpisode.airDate?.toISOString()).toBe(
+      "2026-08-18T00:00:00.000Z",
+    );
+  });
+
+  it("preserves existing episode airDate when scrapedDate is unparseable", async () => {
+    const existingAirDate = new Date("2025-03-10T00:00:00.000Z");
+    const { episodeId } = await createEpisodeFixture({
+      airDate: existingAirDate,
+    });
+    const res = await request(app, {
+      method: "POST",
+      path: `/episodes/${episodeId}/scrape-sources`,
+      headers,
+      body: {
+        sourceUrl: "https://otakudesu.blog/episode/test-scrape-sources-ep-1/",
+        scrapedDate: "not-a-date",
+      },
+    });
+
+    expect(res.status).toBe(200);
+    const body = res.body as {
+      data: { id: string; airDate: string | null };
+    };
+    expect(body.data.airDate).toBe(existingAirDate.toISOString());
+
+    const [savedEpisode] = await db
+      .select()
+      .from(episodes)
+      .where(eq(episodes.id, episodeId));
+    expect(savedEpisode.airDate?.toISOString()).toBe(
+      existingAirDate.toISOString(),
+    );
+  });
+
+  it("preserves existing episode airDate when scrapedDate is omitted or null", async () => {
+    const existingAirDate = new Date("2025-03-10T00:00:00.000Z");
+    const { episodeId } = await createEpisodeFixture({
+      airDate: existingAirDate,
+    });
+
+    const omittedRes = await request(app, {
+      method: "POST",
+      path: `/episodes/${episodeId}/scrape-sources`,
+      headers,
+      body: {
+        sourceUrl: "https://otakudesu.blog/episode/test-scrape-sources-ep-1/",
+      },
+    });
+
+    expect(omittedRes.status).toBe(200);
+    const omittedBody = omittedRes.body as {
+      data: { id: string; airDate: string | null };
+    };
+    expect(omittedBody.data.airDate).toBe(existingAirDate.toISOString());
+
+    const nullRes = await request(app, {
+      method: "POST",
+      path: `/episodes/${episodeId}/scrape-sources`,
+      headers,
+      body: {
+        sourceUrl: "https://otakudesu.blog/episode/test-scrape-sources-ep-1/",
+        scrapedDate: null,
+      },
+    });
+
+    expect(nullRes.status).toBe(200);
+    const nullBody = nullRes.body as {
+      data: { id: string; airDate: string | null };
+    };
+    expect(nullBody.data.airDate).toBe(existingAirDate.toISOString());
   });
 });

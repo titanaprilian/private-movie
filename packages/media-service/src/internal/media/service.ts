@@ -6,6 +6,7 @@ import {
   EpisodeParseError,
   extractDirectVideoSources,
   parseEpisodeOrder,
+  parseScrapedDate,
   resolveMirrors,
   type ParsedMetadata,
   type ParsedVideoSource,
@@ -408,6 +409,7 @@ export function createMediaServiceInternal<
   async function scrapeAndSaveSources(
     episodeId: string,
     sourceUrl: string,
+    scrapedDate?: string | null,
   ): Promise<EpisodeWithVideoSources> {
     const episode = await episodeRepository.findById(episodeId);
     if (!episode) {
@@ -436,6 +438,15 @@ export function createMediaServiceInternal<
         label: vs.label,
         quality: vs.quality ?? null,
       });
+    }
+
+    if (scrapedDate) {
+      const parsedDate = parseScrapedDate(scrapedDate);
+      if (parsedDate !== null) {
+        await episodeRepository.updateEpisode(episodeId, {
+          airDate: parsedDate,
+        });
+      }
     }
 
     const updated = await episodeRepository.findById(episodeId);
