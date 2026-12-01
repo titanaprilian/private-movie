@@ -25,8 +25,14 @@ describe('ProfileView component', () => {
   it('renders user basic info (Name, Email, Account Creation Date)', () => {
     renderWithProviders(<ProfileView />);
 
-    expect(screen.getByText('Profile')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Profile' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('View and manage your account details.')
+    ).toBeInTheDocument();
     expect(screen.getByText('Account Details')).toBeInTheDocument();
+    expect(screen.getByText('Active Session')).toBeInTheDocument();
     expect(screen.getByText('Test User')).toBeInTheDocument();
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
     expect(screen.getByText(/January 1, 2025/i)).toBeInTheDocument();

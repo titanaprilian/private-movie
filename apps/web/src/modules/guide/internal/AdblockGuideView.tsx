@@ -9,7 +9,9 @@ import {
   ExternalLink,
   CheckCircle2,
 } from 'lucide-react';
-import { PublicFooter } from '@/modules/navigation';
+import { PublicFooter, PublicNavbar } from '@/modules/navigation';
+import { ChunkyCard, ChunkyCardList } from '@/components/ui/chunky-card';
+import { cn } from '@/lib/utils';
 
 interface PlatformGuide {
   id: string;
@@ -149,59 +151,59 @@ export function AdblockGuideView() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--fg)]">
-      <div className="flex-1 p-4 md:p-8">
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
+      <PublicNavbar />
+      <main className="flex-1 px-4 md:px-8 py-8 pt-24">
         <div className="max-w-4xl mx-auto space-y-6">
           {/* Header */}
-          <div className="bg-card border border-c rounded p-6">
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 rounded bg-primary/10 text-primary">
-                <ShieldCheck className="w-6 h-6 text-primary" />
+          <ChunkyCard className="p-6">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl border-2 border-b-4 border-[var(--green-dark)] bg-[var(--green)] text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-6 h-6" />
               </div>
-              <div>
-                <h1 className="text-xl font-semibold tracking-tight">
-                  Adblock Setup Guide
-                </h1>
-                <p className="text-xs mono text-muted mt-0.5">
-                  DOCS_REF: GUIDE-ADB-01
-                </p>
-              </div>
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-[var(--ink)]">
+                Adblock Setup Guide
+              </h1>
             </div>
-            <p className="text-sm text-muted mt-3 leading-relaxed">
+            <p className="text-sm font-semibold text-[var(--muted)] mt-3 leading-relaxed">
               Third-party video mirrors and embed providers often attempt to
               open intrusive popup windows or redirect your browser during
               playback. Setting up an ad blocker eliminates these disruptions
               and provides a clean, continuous streaming experience.
             </p>
-          </div>
+          </ChunkyCard>
 
           {/* Platform Cards */}
-          <div className="space-y-4">
+          <ChunkyCardList className="gap-4">
             {GUIDES.map((guide) => {
               const isExpanded = !!expanded[guide.id];
               const Icon = guide.icon;
 
               return (
-                <div
-                  key={guide.id}
-                  className="bg-card border border-c rounded overflow-hidden"
-                >
+                <ChunkyCard key={guide.id} className="overflow-hidden">
                   <button
                     type="button"
                     onClick={() => toggleSection(guide.id)}
                     aria-expanded={isExpanded}
-                    className="w-full px-4 py-3 border-b border-c flex items-center justify-between hover-bg text-left transition-colors"
+                    className={cn(
+                      'w-full px-5 py-4 flex items-center justify-between gap-4 text-left transition-colors hover:bg-[var(--surface-raised)]/60 cursor-pointer',
+                      isExpanded && 'border-b-2 border-[var(--border)]'
+                    )}
                   >
-                    <div className="flex items-center gap-3">
-                      <Icon className="w-5 h-5 text-primary" />
+                    <div className="flex items-center gap-3.5">
+                      <div className="w-10 h-10 rounded-xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface-raised)] text-[var(--green)] flex items-center justify-center shrink-0">
+                        <Icon className="w-5 h-5" />
+                      </div>
                       <div>
-                        <h2 className="text-sm font-medium">{guide.title}</h2>
-                        <p className="text-xs text-muted mt-0.5">
+                        <h2 className="font-display text-base font-extrabold text-[var(--ink)]">
+                          {guide.title}
+                        </h2>
+                        <p className="text-xs font-semibold text-[var(--muted)] mt-0.5">
                           {guide.description}
                         </p>
                       </div>
                     </div>
-                    <div className="text-muted p-1">
+                    <div className="text-[var(--muted)] p-1 shrink-0">
                       {isExpanded ? (
                         <ChevronUp className="w-4 h-4" />
                       ) : (
@@ -213,13 +215,13 @@ export function AdblockGuideView() {
                   {isExpanded && (
                     <div className="p-4 md:p-5 space-y-4">
                       {guide.recommendations.map((rec) => (
-                        <div
+                        <ChunkyCard
                           key={rec.name}
-                          className="border border-c rounded p-4 bg-[var(--bg)]/50 space-y-2.5"
+                          className="bg-[var(--surface-raised)] p-4 space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <h3 className="text-sm font-medium text-[var(--fg)] flex items-center gap-2">
-                              <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
+                            <h3 className="font-display text-sm font-extrabold text-[var(--ink)] flex items-center gap-2">
+                              <CheckCircle2 className="w-4 h-4 text-[var(--green)] shrink-0" />
                               <span>{rec.name}</span>
                             </h3>
                             {rec.link && (
@@ -227,7 +229,7 @@ export function AdblockGuideView() {
                                 href={rec.link.url}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="inline-flex items-center gap-1 text-xs mono text-primary hover:underline shrink-0"
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[var(--blue)] hover:underline shrink-0"
                               >
                                 <span>{rec.link.label}</span>
                                 <ExternalLink className="w-3 h-3" />
@@ -235,16 +237,16 @@ export function AdblockGuideView() {
                             )}
                           </div>
 
-                          <p className="text-xs text-muted leading-relaxed">
+                          <p className="text-xs font-semibold text-[var(--muted)] leading-relaxed">
                             {rec.description}
                           </p>
 
                           {rec.steps && rec.steps.length > 0 && (
-                            <div className="pt-2 border-t border-c/60">
-                              <p className="text-[11px] mono uppercase text-muted mb-2 tracking-wider">
+                            <div className="pt-3 border-t-2 border-[var(--border)]">
+                              <p className="text-[11px] font-sans font-extrabold uppercase text-[var(--muted)] mb-2 tracking-wider">
                                 Steps to configure:
                               </p>
-                              <ol className="space-y-1.5 pl-4 list-decimal text-xs text-muted">
+                              <ol className="space-y-1.5 pl-4 list-decimal text-xs font-semibold text-[var(--muted)]">
                                 {rec.steps.map((step, idx) => (
                                   <li key={idx} className="leading-relaxed">
                                     {step}
@@ -253,16 +255,16 @@ export function AdblockGuideView() {
                               </ol>
                             </div>
                           )}
-                        </div>
+                        </ChunkyCard>
                       ))}
                     </div>
                   )}
-                </div>
+                </ChunkyCard>
               );
             })}
-          </div>
+          </ChunkyCardList>
         </div>
-      </div>
+      </main>
       <PublicFooter />
     </div>
   );
