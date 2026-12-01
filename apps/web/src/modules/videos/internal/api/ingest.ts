@@ -1,5 +1,7 @@
 import { api, extractErrorMessage } from '@/lib/api';
 import type {
+  AdminBulkSourceItem,
+  AdminScrapeSourcesRequest,
   Episode,
   FetchSeriesTmdbSyncPreviewParams,
   ImportTmdbParams,
@@ -151,11 +153,13 @@ export async function saveMedia(
 export interface ScrapeEpisodeSourcesParams {
   episodeId: string;
   sourceUrl: string;
+  scrapedDate?: AdminScrapeSourcesRequest['scrapedDate'];
 }
 
 export async function scrapeEpisodeSources(
   episodeIdOrParams: string | ScrapeEpisodeSourcesParams,
-  sourceUrlParam?: string
+  sourceUrlParam?: string,
+  scrapedDateParam?: string | null
 ): Promise<Episode> {
   const episodeId =
     typeof episodeIdOrParams === 'string'
@@ -165,11 +169,18 @@ export async function scrapeEpisodeSources(
     typeof episodeIdOrParams === 'string'
       ? sourceUrlParam!
       : episodeIdOrParams.sourceUrl;
+  const scrapedDate =
+    typeof episodeIdOrParams === 'string'
+      ? scrapedDateParam
+      : episodeIdOrParams.scrapedDate;
+
+  const payload: AdminScrapeSourcesRequest =
+    scrapedDate !== undefined ? { sourceUrl, scrapedDate } : { sourceUrl };
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const res = await (api.episodes as any)[episodeId]['scrape-sources'].post({
-    sourceUrl,
-  });
+  const res = await (api.episodes as any)[episodeId]['scrape-sources'].post(
+    payload
+  );
 
   if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
     throw new Error(
@@ -221,6 +232,7 @@ interface ScrapedBulkEpisodeItem {
   calculatedOrder: number | null;
   matchedLocalEpisodeId: string | null;
   matchStatus: 'matched' | 'unmatched';
+  scrapedDate?: AdminBulkSourceItem['scrapedDate'];
 }
 
 interface BulkPreviewLocalEpisodeItem {
@@ -262,6 +274,7 @@ export async function previewBulkSources(
 
 interface SaveBulkSourcesMappingItem {
   episodeId: string | null;
+  scrapedDate?: string | null;
   videoSources: {
     type: 'embed' | 'direct';
     url: string;

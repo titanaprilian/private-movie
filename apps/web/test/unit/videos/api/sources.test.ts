@@ -144,6 +144,7 @@ describe('videos api - sources', () => {
             calculatedOrder: 1,
             matchedLocalEpisodeId: 'ep-1',
             matchStatus: 'matched',
+            scrapedDate: '10 Jan 2025',
           },
         ],
         localEpisodes: [],
@@ -170,6 +171,7 @@ describe('videos api - sources', () => {
     });
     expect(res.scrapedEpisodes).toHaveLength(1);
     expect(res.scrapedEpisodes[0].scrapedTitle).toBe('Episode 1');
+    expect(res.scrapedEpisodes[0].scrapedDate).toBe('10 Jan 2025');
   });
 
   it('saveBulkSources posts mappings payload to /series/:id/bulk-sources', async () => {
@@ -188,6 +190,7 @@ describe('videos api - sources', () => {
       mappings: [
         {
           episodeId: 'ep-1',
+          scrapedDate: '10 Jan 2025',
           videoSources: [
             {
               type: 'embed',
@@ -205,6 +208,7 @@ describe('videos api - sources', () => {
       mappings: [
         {
           episodeId: 'ep-1',
+          scrapedDate: '10 Jan 2025',
           videoSources: [
             {
               type: 'embed',
