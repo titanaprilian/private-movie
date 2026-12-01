@@ -64,5 +64,23 @@ services:
     depends_on:
       - backend
 
+  # Opt-in outbound proxy sidecar: `docker compose --profile proxy-pool up -d`.
+  # Then set UPSTREAM_PROXY_URLS=http://proxy-pool:8888 in .env.docker.
+  # VPN provider settings come from the environment; nothing is hard-coded.
+  # See https://github.com/qdm12/gluetun-wiki for provider-specific variables.
+  proxy-pool:
+    image: qmcgaw/gluetun:latest
+    container_name: private-movie-proxy-pool
+    profiles: ["proxy-pool"]
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      VPN_SERVICE_PROVIDER: ${PROXY_POOL_VPN_PROVIDER:-}
+      VPN_TYPE: ${PROXY_POOL_VPN_TYPE:-wireguard}
+      WIREGUARD_PRIVATE_KEY: ${PROXY_POOL_WIREGUARD_PRIVATE_KEY:-}
+      HTTPPROXY: "on"
+
 volumes:
   minio_data:

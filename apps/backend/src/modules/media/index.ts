@@ -51,3 +51,4 @@ export {
   buildProxyBaseHref,
   sanitizeHtmlContent,
 } from "./internal/proxy/sanitize";
+export { createUpstreamFetch } from "./internal/proxy/upstream-client";

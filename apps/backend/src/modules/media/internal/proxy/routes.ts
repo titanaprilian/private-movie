@@ -1,4 +1,6 @@
 import { Elysia } from "elysia";
+import { getClientIp } from "../../../../lib/ip";
+import { upstreamFetch } from "./upstream-client";
 import { errorResponse } from "../../../../lib/response";
 import {
   AD_BLOCK_NOOP_RESPONSE,
@@ -22,17 +24,21 @@ export const proxyRoutes = (_options: MediaRoutesOptions) => {
   return new Elysia({ name: "media-proxy-routes" })
     .get(
       "/media/proxy-embed",
-      async ({ query, set }) => {
+      async ({ query, request, server, set }) => {
         try {
           const parsedUrl = new URL(query.url);
           const origin = parsedUrl.origin;
-          const res = await fetch(query.url, {
-            headers: {
-              "User-Agent":
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-              Referer: "https://dramula.com",
+          const res = await upstreamFetch(
+            query.url,
+            {
+              headers: {
+                "User-Agent":
+                  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                Referer: "https://dramula.com",
+              },
             },
-          });
+            { scope: "relay", sessionKey: getClientIp(request, server) },
+          );
           if (!res.ok) {
             return errorResponse(
               set,
@@ -79,7 +85,7 @@ export const proxyRoutes = (_options: MediaRoutesOptions) => {
     )
     .all(
       "/media/proxy/:domain/*",
-      async ({ params, request, set }) => {
+      async ({ params, request, server, set }) => {
         try {
           const domain = params.domain;
           let wildcard = params["*"] || "";
@@ -106,11 +112,17 @@ export const proxyRoutes = (_options: MediaRoutesOptions) => {
           const isGetOrHead = ["GET", "HEAD"].includes(
             request.method.toUpperCase(),
           );
-          const targetResponse = await fetch(targetUrl, {
-            method: request.method,
-            headers: outboundHeaders,
-            body: isGetOrHead ? undefined : await request.clone().arrayBuffer(),
-          });
+          const targetResponse = await upstreamFetch(
+            targetUrl,
+            {
+              method: request.method,
+              headers: outboundHeaders,
+              body: isGetOrHead
+                ? undefined
+                : await request.clone().arrayBuffer(),
+            },
+            { scope: "relay", sessionKey: getClientIp(request, server) },
+          );
 
           if (!targetResponse.ok) {
             return errorResponse(
@@ -181,7 +193,7 @@ export const proxyRoutes = (_options: MediaRoutesOptions) => {
     )
     .all(
       "/media/relay",
-      async ({ query, set, request }) => {
+      async ({ query, set, request, server }) => {
         try {
           if (!query.url) {
             return errorResponse(
@@ -207,13 +219,17 @@ export const proxyRoutes = (_options: MediaRoutesOptions) => {
             resolveRelayReferer(targetUrl.hostname),
           );
 
-          const targetResponse = await fetch(targetUrl.toString(), {
-            method: request.method,
-            headers: outboundHeaders,
-            body: ["GET", "HEAD"].includes(request.method.toUpperCase())
-              ? undefined
-              : await request.clone().arrayBuffer(),
-          });
+          const targetResponse = await upstreamFetch(
+            targetUrl.toString(),
+            {
+              method: request.method,
+              headers: outboundHeaders,
+              body: ["GET", "HEAD"].includes(request.method.toUpperCase())
+                ? undefined
+                : await request.clone().arrayBuffer(),
+            },
+            { scope: "relay", sessionKey: getClientIp(request, server) },
+          );
 
           if (!targetResponse.ok) {
             return errorResponse(

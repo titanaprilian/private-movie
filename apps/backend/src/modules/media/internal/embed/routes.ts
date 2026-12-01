@@ -1,5 +1,7 @@
 import fs from "node:fs/promises";
 import { Elysia } from "elysia";
+import { getClientIp } from "../../../../lib/ip";
+import { upstreamFetch } from "../proxy/upstream-client";
 import { AD_BLOCK_NOOP_RESPONSE, embedHashParamsSchema } from "../../schemas";
 import {
   EMBED_UPSTREAM_ORIGIN,
@@ -23,7 +25,7 @@ export const embedRoutes = () => {
   return new Elysia({ name: "embed-routes" })
     .get(
       "/embed/:hash",
-      async ({ params, request }) => {
+      async ({ params, request, server }) => {
         const { hash } = params;
 
         // BelloCloud/Dramula hashes are base64-ish with dot separators and
@@ -67,12 +69,16 @@ export const embedRoutes = () => {
 
         let upstream: Response;
         try {
-          upstream = await fetch(upstreamUrl.toString(), {
-            headers: {
-              "User-Agent": EMBED_USER_AGENT,
-              Referer: RELAY_EMBED_REFERER,
+          upstream = await upstreamFetch(
+            upstreamUrl.toString(),
+            {
+              headers: {
+                "User-Agent": EMBED_USER_AGENT,
+                Referer: RELAY_EMBED_REFERER,
+              },
             },
-          });
+            { scope: "embed", sessionKey: getClientIp(request, server) },
+          );
         } catch {
           return new Response(
             buildEmbedErrorDocument(
@@ -141,7 +147,7 @@ export const embedRoutes = () => {
     )
     .get(
       "/player/*",
-      async ({ params, set }) => {
+      async ({ params, request, server, set }) => {
         const wildcard = params["*"] || "";
         if (
           isBlockedAdAsset(wildcard) ||
@@ -151,12 +157,16 @@ export const embedRoutes = () => {
         }
         const targetUrl = `${EMBED_UPSTREAM_ORIGIN}/player/${wildcard}`;
         try {
-          const res = await fetch(targetUrl, {
-            headers: {
-              "User-Agent": EMBED_USER_AGENT,
-              Referer: RELAY_EMBED_REFERER,
+          const res = await upstreamFetch(
+            targetUrl,
+            {
+              headers: {
+                "User-Agent": EMBED_USER_AGENT,
+                Referer: RELAY_EMBED_REFERER,
+              },
             },
-          });
+            { scope: "embed", sessionKey: getClientIp(request, server) },
+          );
           if (!res.ok) {
             set.status = res.status;
             return "Player asset not found";
@@ -181,7 +191,7 @@ export const embedRoutes = () => {
     )
     .all(
       "/_app/*",
-      async ({ params, request, set }) => {
+      async ({ params, request, server, set }) => {
         const wildcard = params["*"] || "";
         if (
           isBlockedAdAsset(wildcard) ||
@@ -192,12 +202,16 @@ export const embedRoutes = () => {
         const requestUrl = new URL(request.url);
         const targetUrl = `${EMBED_UPSTREAM_ORIGIN}/_app/${wildcard}${requestUrl.search}`;
         try {
-          const res = await fetch(targetUrl, {
-            headers: {
-              "User-Agent": EMBED_USER_AGENT,
-              Referer: RELAY_EMBED_REFERER,
+          const res = await upstreamFetch(
+            targetUrl,
+            {
+              headers: {
+                "User-Agent": EMBED_USER_AGENT,
+                Referer: RELAY_EMBED_REFERER,
+              },
             },
-          });
+            { scope: "embed", sessionKey: getClientIp(request, server) },
+          );
           if (!res.ok) {
             set.status = res.status;
             return "Asset not found";
@@ -246,18 +260,22 @@ export const embedApiRoutes = () => {
     )
     .post(
       "/embed",
-      async ({ request, set }) => {
+      async ({ request, server, set }) => {
         try {
           const body = await request.clone().arrayBuffer();
-          const res = await fetch(`${EMBED_UPSTREAM_ORIGIN}/api/embed`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "User-Agent": EMBED_USER_AGENT,
-              Referer: RELAY_EMBED_REFERER,
+          const res = await upstreamFetch(
+            `${EMBED_UPSTREAM_ORIGIN}/api/embed`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "User-Agent": EMBED_USER_AGENT,
+                Referer: RELAY_EMBED_REFERER,
+              },
+              body,
             },
-            body,
-          });
+            { scope: "embed", sessionKey: getClientIp(request, server) },
+          );
           const text = await res.text();
           return new Response(text, {
             status: res.status,
