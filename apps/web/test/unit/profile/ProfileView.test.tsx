@@ -14,6 +14,7 @@ describe('ProfileView component', () => {
         id: '1',
         email: 'test@example.com',
         name: 'Test User',
+        role: 'viewer',
         createdAt: new Date('2025-01-01T12:00:00.000Z'),
       },
       isAuthenticated: true,
@@ -43,6 +44,7 @@ describe('ProfileView component', () => {
       user: {
         id: '2',
         email: 'noname@example.com',
+        role: 'viewer',
         createdAt: new Date('2025-02-01T12:00:00.000Z'),
       },
     });

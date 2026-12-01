@@ -10,6 +10,7 @@ import {
   Server,
   Sun,
   User,
+  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -45,6 +46,12 @@ const navItems = [
     label: 'Storage',
     activeOptions: { exact: false },
     Icon: Server,
+  },
+  {
+    to: '/admin/users' as const,
+    label: 'Users',
+    activeOptions: { exact: false },
+    Icon: Users,
   },
 ];
 

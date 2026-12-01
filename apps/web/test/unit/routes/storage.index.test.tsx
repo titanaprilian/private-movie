@@ -10,6 +10,7 @@ function authenticate() {
       id: '1',
       email: 'admin@example.com',
       name: 'Admin',
+      role: 'admin',
       createdAt: new Date(),
     },
   });

@@ -15,6 +15,7 @@ describe('ProfilePage route component', () => {
         id: '1',
         email: 'test@example.com',
         name: 'Test User',
+        role: 'admin',
         createdAt: new Date('2025-01-01T12:00:00.000Z'),
       },
       isAuthenticated: true,

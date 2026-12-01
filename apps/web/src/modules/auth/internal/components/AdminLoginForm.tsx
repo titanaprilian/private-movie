@@ -20,7 +20,11 @@ export function AdminLoginForm({ onSuccess }: AdminLoginFormProps) {
     authError,
     isPending,
     onSubmit,
-  } = useLoginFormState({ onSuccess, defaultRedirect: '/admin' });
+  } = useLoginFormState({
+    onSuccess,
+    defaultRedirect: '/admin',
+    requireAdmin: true,
+  });
 
   const handleFormSubmit = async (values: LoginSchema) => {
     setAttempts((n) => n + 1);

@@ -53,6 +53,7 @@ describe('AdminLoginPageRoute (/admin/login)', () => {
         id: '1',
         email: 'admin@example.com',
         name: 'Admin',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -71,6 +72,7 @@ describe('AdminLoginPageRoute (/admin/login)', () => {
         id: '1',
         email: 'admin@example.com',
         name: 'Admin',
+        role: 'admin',
         createdAt: new Date(),
       },
     });
@@ -80,6 +82,25 @@ describe('AdminLoginPageRoute (/admin/login)', () => {
       beforeLoad({ search: { redirect: '/admin/library' } })
     ).rejects.toEqual({ to: '/admin/library' });
     expect(redirect).toHaveBeenCalledWith({ to: '/admin/library' });
+  });
+
+  it('redirects an authenticated viewer to /', async () => {
+    useAuthStore.setState({
+      isAuthenticated: true,
+      user: {
+        id: '2',
+        email: 'viewer@example.com',
+        name: 'Viewer',
+        role: 'viewer',
+        createdAt: new Date(),
+      },
+    });
+
+    const beforeLoad = getRouteFn('beforeLoad');
+    await expect(beforeLoad({ search: {} })).rejects.toEqual({
+      to: '/',
+    });
+    expect(redirect).toHaveBeenCalledWith({ to: '/' });
   });
 
   it('renders normally without redirection when unauthenticated', async () => {
