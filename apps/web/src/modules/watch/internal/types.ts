@@ -26,29 +26,10 @@ export interface WatchViewErrorStateProps {
 export interface SeriesHeroBannerProps {
   series: WatchSeriesDetails;
   onPlay: () => void;
-  /** @deprecated Back navigation is hoisted to the watch view shell (WatchTopNav). Kept for compat. */
-  onBack?: () => void;
   isPlayDisabled?: boolean;
   isSpatialMode?: boolean;
   isPlayFocused?: boolean;
-  /** @deprecated Back navigation is hoisted to the watch view shell (WatchTopNav). Kept for compat. */
-  isBackFocused?: boolean;
-  /** @deprecated Back navigation is hoisted to the watch view shell (WatchTopNav). Kept for compat. */
-  backRef?: React.Ref<HTMLButtonElement | HTMLAnchorElement>;
   playRef?: React.Ref<HTMLButtonElement>;
-}
-
-export type WatchTopNavMode = 'overview' | 'player';
-
-export interface WatchTopNavProps {
-  mode: WatchTopNavMode;
-  /** Referrer-safe back to catalogue (overview mode). */
-  onBackToCatalog?: () => void;
-  /** Back to episode overview (player mode). */
-  onBackToOverview?: () => void;
-  isBackFocused?: boolean;
-  isSpatialMode?: boolean;
-  backRef?: React.Ref<HTMLButtonElement>;
 }
 
 export interface EpisodeExplorerProps {
@@ -83,7 +64,7 @@ export interface EpisodeRowProps {
   isFocused?: boolean;
 }
 
-export type WatchZone = 'back' | 'player' | 'controls' | 'episodes';
+export type WatchZone = 'player' | 'controls' | 'episodes';
 
 export interface UseWatchNavOptions {
   controlsCount?: number;
@@ -147,7 +128,6 @@ export interface UseWatchSpatialFocusOptions {
 }
 
 export interface UseWatchSpatialFocusReturn {
-  backRef: React.RefObject<HTMLAnchorElement | HTMLButtonElement | null>;
   playRef: React.RefObject<HTMLButtonElement | null>;
   controlsRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>;
   episodeRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>;
@@ -176,7 +156,6 @@ export interface UseSeriesWatchViewReturn {
   activeZone: WatchZone;
   focusIndex: number;
   iframeRef: React.RefObject<HTMLIFrameElement | null>;
-  backRef: React.RefObject<HTMLAnchorElement | HTMLButtonElement | null>;
   playRef: React.RefObject<HTMLButtonElement | null>;
   controlsRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>;
   episodeRefs: React.MutableRefObject<(HTMLButtonElement | null)[]>;
@@ -187,10 +166,8 @@ export interface UseSeriesWatchViewReturn {
   firstPlayableEpisode: WatchEpisode | null;
   isEmbedSource: boolean;
   serverControlIndex: number;
-  backFocused: boolean;
   playerFocused: boolean;
   formattedEpisodeDuration: string | null;
-  handleBackToHome: () => void;
   handleSelectEpisode: (episodeId: string) => void;
   handleGoToPrevEpisode: () => void;
   handleGoToNextEpisode: () => void;
@@ -253,10 +230,7 @@ export interface AdblockWarningDialogProps {
 
 export interface WatchOverviewModeProps {
   series: WatchSeriesDetails;
-  onBackToCatalog: () => void;
-  isBackFocused: boolean;
   isSpatialMode: boolean;
-  backRef: React.Ref<HTMLButtonElement>;
   onPlay: () => void;
   isPlayDisabled: boolean;
   isPlayFocused: boolean;
@@ -274,9 +248,7 @@ export interface WatchOverviewModeProps {
 export interface WatchPlayerModeProps {
   series: WatchSeriesDetails;
   onBackToOverview: () => void;
-  isBackFocused: boolean;
   isSpatialMode: boolean;
-  backRef: React.Ref<HTMLButtonElement>;
   activeSource: WatchVideoSource | null;
   episodeThumbnailUrl?: string | null;
   episodeTitle?: string;

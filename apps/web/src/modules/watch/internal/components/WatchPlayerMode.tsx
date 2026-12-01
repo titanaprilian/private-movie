@@ -1,17 +1,14 @@
-import { WatchTopNav } from './WatchTopNav';
 import { WatchPlayerFrame } from './WatchPlayerFrame';
 import { WatchToolbar } from './WatchToolbar';
 import { ActiveEpisodeCard } from './ActiveEpisodeCard';
 import { EpisodeExplorer } from './EpisodeExplorer';
 import type { WatchPlayerModeProps } from '../types';
 
-/** Player mode: sticky top nav, player frame, toolbar, and episode list. */
+/** Player mode: player frame, toolbar, active episode card, and episode list. */
 export function WatchPlayerMode({
   series,
   onBackToOverview,
-  isBackFocused,
   isSpatialMode,
-  backRef,
   activeSource,
   episodeThumbnailUrl,
   episodeTitle,
@@ -47,16 +44,8 @@ export function WatchPlayerMode({
 }: WatchPlayerModeProps) {
   return (
     <div>
-      {/* Hoisted sticky top navigation (shell-level, stays pinned on scroll) */}
-      <WatchTopNav
-        mode="player"
-        onBackToOverview={onBackToOverview}
-        isBackFocused={isBackFocused}
-        isSpatialMode={isSpatialMode}
-        backRef={backRef}
-      />
-      <div className="px-4 sm:px-8 md:px-12 lg:px-16 py-4 lg:py-6 space-y-6">
-        {/* Video Player Container: viewport-height constrained so TopNav,
+      <div className="px-4 sm:px-8 md:px-12 lg:px-16 pt-[88px] pb-4 lg:pt-24 lg:pb-6 space-y-6">
+        {/* Video Player Container: viewport-height constrained so navbar,
             player and toolbar fit short laptop viewports without scrolling */}
         <WatchPlayerFrame
           activeSource={activeSource}

@@ -326,13 +326,11 @@ describe('SeriesWatchView', () => {
       expect(epBadge.className).toMatch(/bg-\[var\(--green\)\]/);
     });
 
-    it('styles the top back navigation button with Duolingo 3D press physics and greenish border', () => {
+    it('renders PublicNavbar instead of WatchTopNav at the watch shell level', () => {
       renderWithProviders(<SeriesWatchView series={mockSeries} />);
 
-      const back = screen.getByRole('button', { name: 'Back' });
-      expect(back).toHaveClass('rounded-full', 'border-[#58cc02]/60');
-      expect(back.className).toMatch(/active:translate-y-\[2px\]/);
-      expect(back.className).toMatch(/shadow-\[0_3px_0/);
+      expect(screen.getByTestId('public-navbar')).toBeInTheDocument();
+      expect(screen.queryByTestId('watch-top-nav')).not.toBeInTheDocument();
     });
 
     it('uses horizontal tabs for series with 2 to 4 seasons and switches episodes', async () => {

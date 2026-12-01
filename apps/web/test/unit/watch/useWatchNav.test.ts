@@ -43,34 +43,13 @@ describe('useWatchNav', () => {
     expect(result.current.activeZone).toBe('player');
   });
 
-  it('ArrowUp from player transitions to back', () => {
+  it('ArrowUp from player is a no-op and stays in player zone', () => {
     const { result } = renderHook(() =>
       useWatchNav({ controlsCount: 4, episodesCount: 5 })
     );
     dispatchKey('ArrowUp');
     expect(result.current.activeZone).toBe('player');
     dispatchKey('ArrowUp');
-    expect(result.current.activeZone).toBe('back');
-  });
-
-  it('ArrowDown from back transitions to player', () => {
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('data-testid', 'watch-player');
-    document.body.appendChild(iframe);
-    const mockDispatch = vi.fn();
-    Object.defineProperty(iframe, 'contentWindow', {
-      value: { dispatchEvent: mockDispatch },
-      writable: true,
-      configurable: true,
-    });
-    const { result } = renderHook(() =>
-      useWatchNav({ controlsCount: 4, episodesCount: 5 })
-    );
-    dispatchKey('ArrowUp');
-    dispatchKey('ArrowUp');
-    expect(result.current.activeZone).toBe('back');
-    mockDispatch.mockClear();
-    dispatchKey('ArrowDown');
     expect(result.current.activeZone).toBe('player');
   });
 
@@ -184,7 +163,7 @@ describe('useWatchNav', () => {
     );
   });
 
-  it('ArrowUp while in player zone transitions to back (not forwarded)', () => {
+  it('ArrowUp while in player zone is a no-op (not forwarded)', () => {
     const iframe = document.createElement('iframe');
     iframe.setAttribute('data-testid', 'watch-player');
     document.body.appendChild(iframe);
@@ -200,7 +179,7 @@ describe('useWatchNav', () => {
     dispatchKey('ArrowUp');
     mockDispatch.mockClear();
     dispatchKey('ArrowUp');
-    expect(result.current.activeZone).toBe('back');
+    expect(result.current.activeZone).toBe('player');
     expect(mockDispatch).not.toHaveBeenCalled();
   });
 

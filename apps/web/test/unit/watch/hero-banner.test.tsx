@@ -92,7 +92,6 @@ const baseSeries: WatchSeriesDetails = {
 
 describe('SeriesHeroBanner cinematic layout', () => {
   const onPlay = vi.fn();
-  const onBack = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -103,9 +102,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('renders full-bleed artwork with multi-stop vignette gradient overlays', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     expect(screen.getByTestId('series-hero-banner')).toBeInTheDocument();
 
@@ -122,9 +119,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('keeps mobile height at 65dvh so the portrait poster has breathing room', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const artwork = screen.getByTestId('hero-artwork');
     expect(artwork).toHaveClass('h-[65dvh]', 'min-h-[420px]');
@@ -132,9 +127,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('renders portrait poster on mobile and wide backdrop on desktop', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const mobile = screen.getByTestId('hero-bg-mobile');
     expect(mobile).toHaveAttribute('src', baseSeries.posterUrl);
@@ -151,7 +144,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={{ ...baseSeries, posterUrl: null }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -170,7 +162,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={{ ...baseSeries, backdropUrl: null }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -189,7 +180,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={{ ...baseSeries, posterUrl: null, backdropUrl: null }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -201,9 +191,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('falls back to the secondary artwork when an image fails to load', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     fireEvent.error(screen.getByTestId('hero-bg-mobile'));
 
@@ -215,9 +203,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('centers overlay content on mobile and left-aligns on desktop', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const content = screen.getByTestId('hero-content');
     expect(content).toHaveClass('items-center', 'text-center', 'mx-auto');
@@ -233,9 +219,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
       ...baseSeries,
       logoUrl: 'https://images.unsplash.com/logo-1.png',
     };
-    render(
-      <SeriesHeroBanner series={withLogo} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={withLogo} onPlay={onPlay} />);
 
     // Logo overlaid and centered on mobile (title heading omitted)
     const logo = screen.getByTestId('hero-logo');
@@ -283,9 +267,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('caps genres to 2 on mobile with the remainder revealed on desktop', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const genres = screen.getByTestId('hero-genres');
     expect(genres).toHaveTextContent('Action');
@@ -300,9 +282,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('falls back to a centered high-contrast bold title when the logo is missing', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     expect(screen.queryByTestId('hero-logo')).not.toBeInTheDocument();
     const title = screen.getByTestId('hero-title-text');
@@ -320,13 +300,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
       ...baseSeries,
       logoUrl: 'https://images.unsplash.com/broken-logo.png',
     };
-    render(
-      <SeriesHeroBanner
-        series={withBrokenLogo}
-        onPlay={onPlay}
-        onBack={onBack}
-      />
-    );
+    render(<SeriesHeroBanner series={withBrokenLogo} onPlay={onPlay} />);
 
     fireEvent.error(screen.getByTestId('hero-logo'));
 
@@ -341,7 +315,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={{ ...baseSeries, description: null }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -353,9 +326,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('triggers playback of Episode 1 when the play CTA is clicked', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     fireEvent.click(screen.getByTestId('hero-play'));
     expect(onPlay).toHaveBeenCalledTimes(1);
@@ -369,22 +340,19 @@ describe('SeriesHeroBanner cinematic layout', () => {
     expect(screen.getByTestId('hero-play')).toBeDisabled();
   });
 
-  it('does not embed back navigation in the hero (hoisted to the watch view shell)', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+  it('does not embed back navigation in the hero (PublicNavbar lives at the SeriesWatchView shell)', () => {
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
-    // Sticky top navigation lives in WatchTopNav at the SeriesWatchView shell level
+    // Shared PublicNavbar lives at the SeriesWatchView shell level
     expect(screen.queryByTestId('hero-back-bar')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('watch-top-nav')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /back/i })
     ).not.toBeInTheDocument();
   });
 
   it('applies display typography and overflow-hidden without bottom corners radius', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const banner = screen.getByTestId('series-hero-banner');
     expect(banner).not.toHaveClass('rounded-b-[32px]');
@@ -399,9 +367,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={baseSeries}
         onPlay={onPlay}
-        onBack={onBack}
         isSpatialMode
-        isBackFocused
         isPlayFocused
       />
     );
@@ -421,7 +387,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
           episodes: flatEpisodes as typeof flatEpisodes,
         }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -438,7 +403,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={withoutFlat as WatchSeriesDetails}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 
@@ -453,9 +417,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
       seasons: [baseSeries.seasons[0]],
       episodes: baseSeries.seasons[0].episodes,
     } as WatchSeriesDetails;
-    render(
-      <SeriesHeroBanner series={singleSeason} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={singleSeason} onPlay={onPlay} />);
 
     expect(screen.getByTestId('hero-seasons-episodes')).toHaveTextContent(
       '1 Season'
@@ -466,9 +428,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
   });
 
   it('omits focus rings outside spatial mode', () => {
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     expect(screen.getByTestId('hero-play')).not.toHaveClass('ring-2');
   });
@@ -477,9 +437,7 @@ describe('SeriesHeroBanner cinematic layout', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(60);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(60);
 
-    render(
-      <SeriesHeroBanner series={baseSeries} onPlay={onPlay} onBack={onBack} />
-    );
+    render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     expect(screen.queryByTestId('hero-read-more')).not.toBeInTheDocument();
   });
@@ -496,7 +454,6 @@ describe('SeriesHeroBanner cinematic layout', () => {
       <SeriesHeroBanner
         series={{ ...baseSeries, description: longDescription }}
         onPlay={onPlay}
-        onBack={onBack}
       />
     );
 

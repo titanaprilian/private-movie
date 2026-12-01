@@ -32,7 +32,7 @@ export function WatchPlayerFrame({
         if (!entry) return;
         setIsOutOfView(!entry.isIntersecting || entry.intersectionRatio < 0.25);
       },
-      { threshold: 0.25, rootMargin: '-57px 0px 0px 0px' }
+      { threshold: 0.25, rootMargin: '-68px 0px 0px 0px' }
     );
 
     observer.observe(el);

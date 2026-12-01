@@ -95,20 +95,8 @@ export function useWatchNav(options?: UseWatchNavOptions): UseWatchNavReturn {
       const idx = focusIndexRef.current;
 
       switch (zone) {
-        case 'back': {
-          if (event.key === 'ArrowDown') {
-            setActiveZone('player');
-            setFocusIndex(0);
-            dispatchToIframe(iframeRefRef.current, 'f');
-            focusIframe(iframeRefRef.current);
-          }
-          break;
-        }
         case 'player': {
-          if (event.key === 'ArrowUp') {
-            setActiveZone('back');
-            setFocusIndex(0);
-          } else if (event.key === 'ArrowDown') {
+          if (event.key === 'ArrowDown') {
             setActiveZone('controls');
             setFocusIndex(0);
           } else if (event.key === 'ArrowRight') {
