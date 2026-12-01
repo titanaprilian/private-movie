@@ -1,4 +1,7 @@
+import { upstreamFetch } from "../proxy/upstream-client";
 import type { SourceProbeResult } from "../types";
+
+const PROBE_CONTEXT = { scope: "relay", sessionKey: "probe" } as const;
 
 /**
  * Protocol-independent video source reachability check: issues a HEAD
@@ -22,12 +25,16 @@ export async function probeVideoSource(
   }
 
   try {
-    const headRes = await fetch(targetUrl.toString(), {
-      method: "HEAD",
-      headers: outboundHeaders,
-      redirect: "follow",
-      signal: AbortSignal.timeout(5000),
-    });
+    const headRes = await upstreamFetch(
+      targetUrl.toString(),
+      {
+        method: "HEAD",
+        headers: outboundHeaders,
+        redirect: "follow",
+        signal: AbortSignal.timeout(5000),
+      },
+      PROBE_CONTEXT,
+    );
 
     if (headRes.ok || (headRes.status >= 200 && headRes.status < 400)) {
       return {
@@ -39,15 +46,19 @@ export async function probeVideoSource(
     }
 
     if (headRes.status === 405 || headRes.status === 403) {
-      const getRes = await fetch(targetUrl.toString(), {
-        method: "GET",
-        headers: {
-          ...outboundHeaders,
-          Range: "bytes=0-0",
+      const getRes = await upstreamFetch(
+        targetUrl.toString(),
+        {
+          method: "GET",
+          headers: {
+            ...outboundHeaders,
+            Range: "bytes=0-0",
+          },
+          redirect: "follow",
+          signal: AbortSignal.timeout(5000),
         },
-        redirect: "follow",
-        signal: AbortSignal.timeout(5000),
-      });
+        PROBE_CONTEXT,
+      );
 
       if (
         getRes.ok ||
