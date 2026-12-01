@@ -1,15 +1,11 @@
 import { SeriesHeroBanner } from './SeriesHeroBanner';
-import { WatchTopNav } from './WatchTopNav';
 import { EpisodeExplorer } from './EpisodeExplorer';
 import type { WatchOverviewModeProps } from '../types';
 
-/** Series overview mode: sticky top nav, hero banner, and episode explorer. */
+/** Series overview mode: hero banner and episode explorer. */
 export function WatchOverviewMode({
   series,
-  onBackToCatalog,
-  isBackFocused,
   isSpatialMode,
-  backRef,
   onPlay,
   isPlayDisabled,
   isPlayFocused,
@@ -25,14 +21,6 @@ export function WatchOverviewMode({
 }: WatchOverviewModeProps) {
   return (
     <div>
-      {/* Hoisted sticky top navigation (shell-level, stays pinned on scroll) */}
-      <WatchTopNav
-        mode="overview"
-        onBackToCatalog={onBackToCatalog}
-        isBackFocused={isBackFocused}
-        isSpatialMode={isSpatialMode}
-        backRef={backRef}
-      />
       {/* Container A: Hero Banner (Full width edge-to-edge) */}
       <SeriesHeroBanner
         series={series}

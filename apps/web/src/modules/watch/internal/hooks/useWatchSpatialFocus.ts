@@ -5,7 +5,7 @@ import type {
 } from '../types';
 
 /**
- * Owns every DOM focus ref used by the watch view (back, play, toolbar
+ * Owns every DOM focus ref used by the watch view (play, toolbar
  * controls, episode list) and all spatial-mode side effects: clamping the
  * focus index when toolbar controls disappear, programmatic focus +
  * scrollIntoView on zone/index changes, initial focus on load, and the
@@ -21,7 +21,6 @@ export function useWatchSpatialFocus({
   iframeRef,
   controlsCount,
 }: UseWatchSpatialFocusOptions): UseWatchSpatialFocusReturn {
-  const backRef = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
   const playRef = useRef<HTMLButtonElement | null>(null);
   const controlsRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const episodeRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -39,9 +38,7 @@ export function useWatchSpatialFocus({
     if (!isSpatialMode) return;
 
     let el: HTMLElement | null = null;
-    if (activeZone === 'back') {
-      el = backRef.current;
-    } else if (activeZone === 'player') {
+    if (activeZone === 'player') {
       el = iframeRef.current;
     } else if (activeZone === 'controls') {
       el = controlsRefs.current[focusIndex] ?? null;
@@ -96,10 +93,7 @@ export function useWatchSpatialFocus({
     const handler = (e: KeyboardEvent) => {
       if (e.key !== 'Enter') return;
       if (activeZone === 'player') return;
-      if (activeZone === 'back') {
-        e.preventDefault();
-        backRef.current?.click();
-      } else if (activeZone === 'controls') {
+      if (activeZone === 'controls') {
         e.preventDefault();
         controlsRefs.current[focusIndex]?.click();
       } else if (activeZone === 'episodes') {
@@ -112,5 +106,5 @@ export function useWatchSpatialFocus({
     return () => window.removeEventListener('keydown', handler);
   }, [activeZone, focusIndex, isSpatialMode, hasSeries]);
 
-  return { backRef, playRef, controlsRefs, episodeRefs };
+  return { playRef, controlsRefs, episodeRefs };
 }

@@ -261,7 +261,7 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
     vi.unstubAllGlobals();
   });
 
-  it('observes player container with threshold 0.25 and rootMargin -57px and docks/undocks without remounting iframe', () => {
+  it('observes player container with threshold 0.25 and rootMargin -68px and docks/undocks without remounting iframe', () => {
     const { records, trigger } = setupIntersectionObserverMock();
 
     renderWithProviders(
@@ -278,7 +278,7 @@ describe('Watch floating PiP mini-player and toolbar integration', () => {
     expect(records.length).toBeGreaterThan(0);
     expect(records[0]?.options).toEqual({
       threshold: 0.25,
-      rootMargin: '-57px 0px 0px 0px',
+      rootMargin: '-68px 0px 0px 0px',
     });
 
     const frame = screen.getByTestId('watch-player-frame');

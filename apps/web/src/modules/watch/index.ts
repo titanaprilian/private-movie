@@ -17,7 +17,6 @@ export type {
 export {
   SeriesHeroBanner,
   WATCH_HERO_MOBILE_GENRE_CAP,
-  WatchTopNav,
   EpisodeExplorer,
   EpisodeCard,
   EpisodeRow,
@@ -32,8 +31,6 @@ export {
 } from './internal/components';
 export type {
   SeriesHeroBannerProps,
-  WatchTopNavMode,
-  WatchTopNavProps,
   EpisodeExplorerProps,
   EpisodeCardProps,
   EpisodeRowProps,
@@ -66,5 +63,4 @@ export type {
   WatchZone,
   AdblockDetectorResult,
 } from './internal/types';
-export { formatDuration, navigateBackToCatalog } from './internal/utils';
-export type { BackNavRouter } from './internal/utils';
+export { formatDuration } from './internal/utils';
