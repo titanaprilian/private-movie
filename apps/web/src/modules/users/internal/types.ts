@@ -1,34 +1,17 @@
-export type UserRole = 'admin' | 'viewer';
+import type {
+  AdminUserItem,
+  CreateUserRequest,
+  UpdateUserRequest,
+  UserRole,
+} from '@repo/contracts';
+
+export type { AdminUserItem, CreateUserRequest, UpdateUserRequest, UserRole };
 
 export type UserRoleFilter = 'all' | UserRole;
 
 export type UserSortField = 'name' | 'role' | 'status' | 'createdAt';
 
 export type SortDirection = 'asc' | 'desc';
-
-export interface AdminUserItem {
-  id: string;
-  name: string;
-  email: string;
-  role: UserRole;
-  failedAttempts: number;
-  lockedUntil: string | Date | null;
-  createdAt: string | Date;
-}
-
-export interface CreateUserRequest {
-  name: string;
-  email: string;
-  password: string;
-  role: UserRole;
-}
-
-export interface UpdateUserRequest {
-  name: string;
-  email: string;
-  role: UserRole;
-  password?: string;
-}
 
 export type UpdateUserPayload = UpdateUserRequest & { id: string };
 
