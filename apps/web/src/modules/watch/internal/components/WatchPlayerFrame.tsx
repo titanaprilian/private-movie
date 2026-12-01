@@ -66,7 +66,7 @@ export function WatchPlayerFrame({
     <div
       ref={containerRef}
       data-testid="watch-player-container"
-      className="relative mx-auto bg-[var(--bg)] w-[min(100%,calc((100dvh-3.5rem)*16/9))] lg:w-[min(100%,calc((100dvh-12rem)*16/9))] aspect-video"
+      className="relative mx-auto bg-[var(--bg)] w-[min(100%,calc((100svh-3.5rem)*16/9))] lg:w-[min(100%,calc((100svh-12rem)*16/9))] aspect-video"
     >
       <div
         data-testid="watch-player-frame"

@@ -114,7 +114,7 @@ export function HomeHeroSlider({
       onMouseLeave={() => onPauseChange(false)}
       onFocus={() => onPauseChange(true)}
       onBlur={() => onPauseChange(false)}
-      className="relative h-[100dvh] md:h-[85vh] min-h-[550px] w-full bg-[var(--bg)] overflow-hidden group/hero"
+      className="relative h-[100svh] md:h-[85vh] min-h-[550px] w-full bg-[var(--bg)] overflow-hidden group/hero"
     >
       {/* Background Banner Images with Smooth Crossfade.
           Mobile renders the portrait poster full-bleed; desktop renders the wide banner. */}

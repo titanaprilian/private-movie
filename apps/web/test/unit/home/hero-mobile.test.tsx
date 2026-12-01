@@ -131,7 +131,7 @@ describe('CinematicHome mobile-optimized hero', () => {
     await renderHero(mockHeroWithoutLogo);
 
     const slider = screen.getByTestId('hero-slider');
-    expect(slider).toHaveClass('h-[100dvh]', 'md:h-[85vh]');
+    expect(slider).toHaveClass('h-[100svh]', 'md:h-[85vh]');
   });
 
   it('uses a bottom-up gradient on mobile and restricts the left-originating overlay to desktop', async () => {
