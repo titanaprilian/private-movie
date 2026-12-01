@@ -66,6 +66,7 @@
     "vitest": "^3.1.0"
   },
   "overrides": {
-    "tinypool": "^2.1.2"
+    "tinypool": "^2.1.2",
+    "cross-spawn": "^7.1.0"
   }
 }
