@@ -8,7 +8,7 @@ import {
 } from "@repo/db";
 import type { S3StorageService } from "@repo/media-service";
 import { buildApp, request } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function ensureSeason(id: string): Promise<string> {
@@ -114,7 +114,7 @@ describe("S3 object cleanup on deletion", () => {
     it("calls S3 deleteObject with the S3 key when deleting an s3 source", async () => {
       const mockS3 = createMockS3();
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const s3Key = `episodes/${episode.id}/video-1080p.mp4`;
       const source = await insertTestVideoSource(episode.id, {
@@ -143,7 +143,7 @@ describe("S3 object cleanup on deletion", () => {
     it("does not invoke S3 deleteObject when deleting a non-S3 source", async () => {
       const mockS3 = createMockS3();
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const source = await insertTestVideoSource(episode.id, {
         type: "embed",
@@ -169,7 +169,7 @@ describe("S3 object cleanup on deletion", () => {
         }),
       });
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const s3Key = `episodes/${episode.id}/video.mp4`;
       const source = await insertTestVideoSource(episode.id, {
@@ -199,7 +199,7 @@ describe("S3 object cleanup on deletion", () => {
     it("deletes all S3 files for the episode via S3 deleteObjects", async () => {
       const mockS3 = createMockS3();
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const key1 = `episodes/${episode.id}/a.mp4`;
       const key2 = `episodes/${episode.id}/b.mp4`;
@@ -244,7 +244,7 @@ describe("S3 object cleanup on deletion", () => {
         }),
       });
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const key = `episodes/${episode.id}/video.mp4`;
       await insertTestVideoSource(episode.id, {

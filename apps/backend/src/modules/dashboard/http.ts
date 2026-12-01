@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { authGuard } from "../../lib/auth";
+import { adminGuard } from "../../lib/auth";
 import { errorResponse, successResponse } from "../../lib/response";
 import { saveSchedulerConfig, validateSchedulerConfigInput } from "../media";
 import { createDashboardRepository } from "./internal/repository";
@@ -20,13 +20,12 @@ export const dashboardRoutes = (options: DashboardRoutesOptions) => {
     storageUsageProvider:
       options.storageUsageProvider ?? options.storageService ?? undefined,
   });
-  const auth = authGuard(options.authService);
-
   return new Elysia({ name: "dashboard-routes" })
+    .use(adminGuard({ db: options.db, authService: options.authService }))
     .get(
       "/admin/dashboard",
       async () => successResponse(await dashboardService.getDashboard()),
-      { ...getDashboardRouteSchema, beforeHandle: auth },
+      getDashboardRouteSchema,
     )
     .post(
       "/admin/scheduler/run",
@@ -55,7 +54,7 @@ export const dashboardRoutes = (options: DashboardRoutesOptions) => {
             : null,
         });
       },
-      { ...runSchedulerRouteSchema, beforeHandle: auth },
+      runSchedulerRouteSchema,
     )
     .patch(
       "/admin/scheduler/config",
@@ -82,6 +81,6 @@ export const dashboardRoutes = (options: DashboardRoutesOptions) => {
           isEnabled: saved.isEnabled,
         });
       },
-      { ...updateSchedulerConfigRouteSchema, beforeHandle: auth },
+      updateSchedulerConfigRouteSchema,
     );
 };

@@ -2,7 +2,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { genres, series, seriesToGenres } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertSeriesRow(
@@ -88,7 +92,7 @@ describe("PUT /series/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when series ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -109,7 +113,7 @@ describe("PUT /series/:id", () => {
 
   describe("relationship updates in seriesToGenres", () => {
     it("correctly applies relationship updates in seriesToGenres when passing genreIds", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const s = await insertSeriesRow("My Series");
 
       const genre1 = await insertGenreRow("Action", "action");
@@ -185,7 +189,7 @@ describe("PUT /series/:id", () => {
     });
 
     it("successfully updates logoUrl via PUT", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const s = await insertSeriesRow();
       const newLogoUrl = "https://example.com/custom-logo.png";
 

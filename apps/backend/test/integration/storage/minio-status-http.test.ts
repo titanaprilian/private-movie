@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { authHeaders, buildApp, db, registerUser, request } from "../../utils";
+import {
+  authHeaders,
+  buildApp,
+  db,
+  registerAdminUser,
+  request,
+} from "../../utils";
 import { storageProviders } from "@repo/db";
 import type { MinioStatusResponseData } from "@repo/contracts";
 
@@ -45,7 +51,7 @@ describe("MinIO Status HTTP API (/api/storage/minio/status)", () => {
         minioInspector: async () => ({ isAvailable: true, isRunning: true }),
       },
     });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     await db.insert(storageProviders).values([minioRow()]);
 
     const res = await request(app, {
@@ -72,7 +78,7 @@ describe("MinIO Status HTTP API (/api/storage/minio/status)", () => {
         minioInspector: async () => ({ isAvailable: true, isRunning: false }),
       },
     });
-    const { accessToken } = await registerUser(stoppedApp);
+    const { accessToken } = await registerAdminUser(stoppedApp);
     await db.insert(storageProviders).values([minioRow()]);
 
     const stoppedRes = await request(stoppedApp, {
@@ -94,7 +100,7 @@ describe("MinIO Status HTTP API (/api/storage/minio/status)", () => {
         minioInspector: async () => ({ isAvailable: true, isRunning: true }),
       },
     });
-    const secondUser = await registerUser(runningApp);
+    const secondUser = await registerAdminUser(runningApp);
     const runningRes = await request(runningApp, {
       method: "GET",
       path: "/api/storage/minio/status",
@@ -114,7 +120,7 @@ describe("MinIO Status HTTP API (/api/storage/minio/status)", () => {
         minioInspector: async () => ({ isAvailable: false, isRunning: false }),
       },
     });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
 
     const res = await request(app, {
       method: "GET",
@@ -134,7 +140,7 @@ describe("MinIO Status HTTP API (/api/storage/minio/status)", () => {
         minioInspector: async () => ({ isAvailable: true, isRunning: true }),
       },
     });
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     await db.insert(storageProviders).values([
       minioRow({
         id: "minio-disabled-default",

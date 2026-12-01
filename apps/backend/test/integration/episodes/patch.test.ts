@@ -2,7 +2,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { episodes, seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function ensureSeason(id: string): Promise<string> {
@@ -119,7 +123,7 @@ describe("PATCH /episodes/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when episode ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -142,7 +146,7 @@ describe("PATCH /episodes/:id", () => {
 
   describe("partial update behavior", () => {
     it("successfully updates title only (1 field)", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
 
       const response = await request(app, {
@@ -177,7 +181,7 @@ describe("PATCH /episodes/:id", () => {
     });
 
     it("successfully updates description only (1 field)", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
 
       const response = await request(app, {
@@ -204,7 +208,7 @@ describe("PATCH /episodes/:id", () => {
     });
 
     it("successfully updates all allowed fields simultaneously (title, description)", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
 
       const patchPayload = {

@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll } from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { createMockS3 } from "../../utils/s3";
 import { db } from "../../utils/db";
 import { episodes, seasons, series } from "@repo/db";
@@ -109,7 +109,7 @@ describe("Upload Progress API", () => {
       });
 
       const customApp = await buildApp({ s3StorageService: mockS3Service });
-      const { accessToken } = await registerUser(customApp);
+      const { accessToken } = await registerAdminUser(customApp);
       const episode = await insertTestEpisode();
 
       const formData = new FormData();

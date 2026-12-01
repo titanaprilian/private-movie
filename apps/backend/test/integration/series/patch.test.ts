@@ -2,7 +2,11 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders, signTestToken } from "../../utils/auth";
+import {
+  registerAdminUser,
+  authHeaders,
+  signTestToken,
+} from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertTestSeries(
@@ -97,7 +101,7 @@ describe("PATCH /series/:id", () => {
 
   describe("error handling", () => {
     it("returns 404 when series ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -120,7 +124,7 @@ describe("PATCH /series/:id", () => {
 
   describe("partial update behavior", () => {
     it("successfully updates title only", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
 
       const response = await request(app, {
@@ -157,7 +161,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully updates description only", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
       const newDescription = "Brand new series description text";
 
@@ -187,7 +191,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully updates posterUrl only", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
       const newPosterUrl = "https://example.com/new-poster-path.jpg";
 
@@ -215,7 +219,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully updates isFeatured only", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
 
       const response = await request(app, {
@@ -242,7 +246,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully updates all allowed fields simultaneously (title, description, posterUrl, isFeatured)", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
 
       const patchPayload = {
@@ -286,7 +290,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully updates logoUrl with a valid URL", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
       const newLogoUrl = "https://example.com/custom-logo.png";
 
@@ -315,7 +319,7 @@ describe("PATCH /series/:id", () => {
     });
 
     it("successfully clears logoUrl when null is sent", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const seriesRow = await insertTestSeries();
       const logoUrl = "https://example.com/existing-logo.png";
 

@@ -61,6 +61,7 @@ export function verifyJwt(token: string): {
   sub: string;
   email?: string;
   name?: string;
+  role?: string;
   exp?: number;
 } {
   const secret = getJwtSecret();

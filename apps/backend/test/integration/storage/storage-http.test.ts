@@ -20,7 +20,7 @@ import type {
   StoragePreviewUrlResponseData,
 } from "@repo/contracts";
 import { buildApp, request } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 type DataResponse<T> = { data: T };
@@ -226,7 +226,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
       const mockS3 = createMockS3(mockObjects);
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -281,7 +281,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       };
 
       const app = await buildApp({ s3StorageService: unconfiguredS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -327,7 +327,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -389,7 +389,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -417,7 +417,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       // Filter linked
       const linkedRes = await request(app, {
@@ -466,7 +466,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -490,7 +490,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       // Sort by size ascending
       const sizeAsc = await request(app, {
@@ -538,7 +538,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -576,7 +576,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const bySeries = await request(app, {
         method: "GET",
@@ -648,7 +648,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -699,7 +699,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -815,7 +815,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -874,7 +874,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       ];
       const mockS3 = createMockS3(mockObjects);
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -898,7 +898,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
   describe("PUT /api/storage/limit", () => {
     it("persists a custom storage quota in system table and updates metrics", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const updateRes = await request(app, {
         method: "PUT",
@@ -935,7 +935,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
     it("rejects invalid or non-positive storage limits with 400", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "PUT",
@@ -957,7 +957,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       });
 
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "PATCH",
@@ -985,7 +985,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
     it("returns 404 when updating a non-existent video source", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "PATCH",
@@ -1013,7 +1013,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
       const app = await buildApp({
         s3StorageService: createMockS3(mockObjects),
       });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1052,7 +1052,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
     it("returns 404 when attaching to a non-existent episode", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1084,7 +1084,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
       const mockS3 = createMockS3(mockObjects);
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1123,7 +1123,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
     it("rejects empty keys array with 400", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1153,7 +1153,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
       const mockS3 = createMockS3(mockObjects);
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1185,7 +1185,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
       const mockS3 = createMockS3(mockObjects);
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "POST",
@@ -1207,7 +1207,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
     it("returns a presigned playback URL for previewing an S3 file", async () => {
       const mockS3 = createMockS3();
       const app = await buildApp({ s3StorageService: mockS3 });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",
@@ -1226,7 +1226,7 @@ describe("Storage Management HTTP API (/api/storage/*)", () => {
 
     it("returns 400 when key query parameter is missing", async () => {
       const app = await buildApp({ s3StorageService: createMockS3() });
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
 
       const res = await request(app, {
         method: "GET",

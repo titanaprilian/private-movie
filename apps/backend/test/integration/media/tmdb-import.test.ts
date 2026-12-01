@@ -1,6 +1,14 @@
-import { describe, expect, it, beforeAll, afterEach, vi } from "vitest";
+import {
+  describe,
+  expect,
+  it,
+  beforeAll,
+  afterEach,
+  vi,
+  beforeEach,
+} from "vitest";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 
 interface TmdbImportResponse {
   data: {
@@ -28,12 +36,11 @@ describe("POST /series/tmdb-import", () => {
   beforeAll(async () => {
     process.env.TMDB_API_KEY = "test-tmdb-key";
     app = await buildApp();
-    const user = await registerUser(app, {
-      email: "tmdb-importer@example.com",
-      password: "password123",
-      name: "TMDB Importer",
-    });
-    headers = authHeaders(user.accessToken);
+  });
+
+  beforeEach(async () => {
+    const auth = await registerAdminUser(app);
+    headers = authHeaders(auth.accessToken);
   });
 
   afterEach(() => {

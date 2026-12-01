@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertOngoingSeries(options: {
@@ -43,7 +43,7 @@ describe("Ongoing highlight curation", () => {
   });
 
   it("PUT /series/:id persists isOngoingHighlighted", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const s = await insertOngoingSeries({ title: "Highlight PUT Series" });
 
     const response = await request(app, {
@@ -62,7 +62,7 @@ describe("Ongoing highlight curation", () => {
   });
 
   it("PATCH /series/:id persists isOngoingHighlighted", async () => {
-    const { accessToken } = await registerUser(app);
+    const { accessToken } = await registerAdminUser(app);
     const s = await insertOngoingSeries({
       title: "Highlight PATCH Series",
       isOngoingHighlighted: true,

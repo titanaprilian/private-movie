@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { authGuard } from "../../../../lib/auth";
+import { adminGuard } from "../../../../lib/auth";
 import { successResponse } from "../../../../lib/response";
 import type { SeriesRoutesOptions } from "../../schemas";
 import {
@@ -15,13 +15,13 @@ import {
 import { tmdbService } from "./service";
 
 export const tmdbRoutes = (options: SeriesRoutesOptions) => {
-  const auth = authGuard(options.authService);
   const tmdb = tmdbService(options.db, {
     fetchHtml: options.fetchHtml,
     browserFn: options.browserFn,
   });
 
   return new Elysia({ name: "series-tmdb-routes" })
+    .use(adminGuard({ db: options.db, authService: options.authService }))
     .post(
       "/preview-scrape-series",
       async ({ body }) => {
@@ -29,7 +29,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Preview scrape series",
@@ -50,7 +49,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "TMDB preview",
@@ -71,7 +69,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "TMDB import",
@@ -88,7 +85,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "TMDB sync",
@@ -110,7 +106,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "TMDB sync preview",
@@ -135,7 +130,6 @@ export const tmdbRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(result);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Preview bulk sources",

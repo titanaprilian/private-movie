@@ -10,6 +10,7 @@ import {
   type AuthenticationService,
   type RegisterInput,
   type User,
+  type UserRole,
   type VerifyCredentialsInput,
 } from "@repo/contracts";
 import type { NewRefreshTokenRow, NewUserRow } from "@repo/db";
@@ -46,12 +47,14 @@ function toUser(row: {
   id: string;
   email: string;
   name?: string | null;
+  role?: string | null;
   createdAt: Date;
 }): User {
   return {
     id: row.id,
     name: row.name ?? undefined,
     email: row.email,
+    role: (row.role === "admin" ? "admin" : "viewer") as UserRole,
     createdAt: row.createdAt,
   };
 }
@@ -97,6 +100,7 @@ export function createAuthenticationServiceInternal<
         name: input.name.trim(),
         email,
         passwordHash,
+        role: "viewer",
         createdAt: new Date(),
       };
 
@@ -105,6 +109,7 @@ export function createAuthenticationServiceInternal<
         sub: user.id,
         email: user.email,
         name: user.name,
+        role: user.role,
       });
       const rawRefreshToken = randomUUID();
       const hashedToken = hashRefreshToken(rawRefreshToken);
@@ -169,6 +174,7 @@ export function createAuthenticationServiceInternal<
         sub: user.id,
         email: user.email,
         name: user.name,
+        role: user.role,
       });
       const rawRefreshToken = randomUUID();
       const hashedToken = hashRefreshToken(rawRefreshToken);
@@ -280,6 +286,7 @@ export function createAuthenticationServiceInternal<
         sub: user.id,
         email: user.email,
         name: user.name,
+        role: user.role,
       });
       const rawRefreshToken = randomUUID();
       const newHashedToken = hashRefreshToken(rawRefreshToken);

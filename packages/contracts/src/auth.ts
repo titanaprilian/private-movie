@@ -1,7 +1,10 @@
+export type UserRole = "admin" | "viewer";
+
 export type User = {
   id: string;
   email: string;
   name?: string;
+  role?: UserRole;
   createdAt: Date;
 };
 
@@ -48,6 +51,13 @@ export class UnauthorizedError extends Error {
   constructor(message: string = "unauthorized") {
     super(message);
     this.name = "UnauthorizedError";
+  }
+}
+
+export class ForbiddenError extends Error {
+  constructor(message: string = "forbidden") {
+    super(message);
+    this.name = "ForbiddenError";
   }
 }
 

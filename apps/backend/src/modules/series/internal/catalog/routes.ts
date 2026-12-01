@@ -3,7 +3,7 @@ import {
   createEpisodeRepositoryInternal,
   createStorageProviderRegistry,
 } from "@repo/media-service";
-import { authGuard } from "../../../../lib/auth";
+import { adminGuard } from "../../../../lib/auth";
 import { successResponse } from "../../../../lib/response";
 import { createSeasonRepository } from "../../../seasons";
 import { SeriesNotFoundError } from "../errors";
@@ -21,7 +21,6 @@ import {
 } from "../../schemas";
 
 export const catalogRoutes = (options: SeriesRoutesOptions) => {
-  const auth = authGuard(options.authService);
   const storageRegistry =
     options.storageProviderRegistry ??
     createStorageProviderRegistry(options.db, options.s3StorageService);
@@ -112,120 +111,125 @@ export const catalogRoutes = (options: SeriesRoutesOptions) => {
         params: seriesIdParamsSchema,
       },
     )
-    .put(
-      "/series/:id",
-      async ({ params, body }) => {
-        const updated = await seriesRepository.updateSeries(params.id, body);
-        return successResponse(updated);
-      },
-      {
-        beforeHandle: auth,
-        detail: {
-          tags: ["Series"],
-          summary: "Update series",
-          description:
-            "Performs a full update of a series by id. Requires authentication.",
-        },
-        params: seriesUuidParamsSchema,
-        body: updateSeriesBodySchema,
-      },
-    )
-    .patch(
-      "/series/:id",
-      async ({ params, body }) => {
-        const updated = await seriesRepository.updateSeries(params.id, body);
-        return successResponse(updated);
-      },
-      {
-        beforeHandle: auth,
-        detail: {
-          tags: ["Series"],
-          summary: "Patch series",
-          description:
-            "Partially updates a series by id. Requires authentication.",
-        },
-        params: seriesUuidParamsSchema,
-        body: updateSeriesBodySchema,
-      },
-    )
-    .delete(
-      "/series/:id",
-      async ({ params }) => {
-        const deleted = await seriesRepository.deleteSeries(params.id);
-        return successResponse(deleted);
-      },
-      {
-        beforeHandle: auth,
-        detail: {
-          tags: ["Series"],
-          summary: "Delete series",
-          description: "Deletes a series by id. Requires authentication.",
-        },
-        params: seriesUuidParamsSchema,
-      },
-    )
-    .post(
-      "/series/:id/seasons",
-      async ({ params, body }) => {
-        const seriesRow = await seriesRepository.findById(params.id);
-        if (!seriesRow) {
-          throw new SeriesNotFoundError(
-            `Series with id ${params.id} not found`,
-          );
-        }
-        const created = await seasonsRepository.create({
-          seriesId: params.id,
-          title: body.title,
-          seasonNumber: body.seasonNumber,
-          ...(body.description !== undefined
-            ? { description: body.description }
-            : {}),
-          ...(body.posterUrl !== undefined
-            ? { posterUrl: body.posterUrl }
-            : {}),
-          status: body.status ?? "completed",
-          ...(body.scraperUrl !== undefined
-            ? { scraperUrl: body.scraperUrl }
-            : {}),
-          ...(body.source !== undefined ? { source: body.source } : {}),
-          episodeOffset: body.episodeOffset ?? 0,
-        });
-        return successResponse(created);
-      },
-      {
-        beforeHandle: auth,
-        detail: {
-          tags: ["Series"],
-          summary: "Create season for series",
-          description:
-            "Creates a new season for the given series. Requires authentication.",
-        },
-        params: seriesUuidParamsSchema,
-        body: createSeasonBodySchema,
-      },
-    )
-    .patch(
-      "/series/:id/episodes/order",
-      async ({ params, body }) => {
-        const seriesRow = await seriesRepository.findById(params.id);
-        if (!seriesRow) {
-          throw new SeriesNotFoundError(
-            `Series with id ${params.id} not found`,
-          );
-        }
-        await episodeRepository.updateOrders(body);
-        return successResponse({ success: true });
-      },
-      {
-        beforeHandle: auth,
-        detail: {
-          tags: ["Series"],
-          summary: "Reorder episodes",
-          description:
-            "Updates the ordering of episodes within a series. Requires authentication.",
-        },
-        params: seriesUuidParamsSchema,
-        body: reorderEpisodesBodySchema,
-      },
+    .group("", (adminApp) =>
+      adminApp
+        .use(adminGuard({ db: options.db, authService: options.authService }))
+        .put(
+          "/series/:id",
+          async ({ params, body }) => {
+            const updated = await seriesRepository.updateSeries(
+              params.id,
+              body,
+            );
+            return successResponse(updated);
+          },
+          {
+            detail: {
+              tags: ["Series"],
+              summary: "Update series",
+              description:
+                "Performs a full update of a series by id. Requires authentication.",
+            },
+            params: seriesUuidParamsSchema,
+            body: updateSeriesBodySchema,
+          },
+        )
+        .patch(
+          "/series/:id",
+          async ({ params, body }) => {
+            const updated = await seriesRepository.updateSeries(
+              params.id,
+              body,
+            );
+            return successResponse(updated);
+          },
+          {
+            detail: {
+              tags: ["Series"],
+              summary: "Patch series",
+              description:
+                "Partially updates a series by id. Requires authentication.",
+            },
+            params: seriesUuidParamsSchema,
+            body: updateSeriesBodySchema,
+          },
+        )
+        .delete(
+          "/series/:id",
+          async ({ params }) => {
+            const deleted = await seriesRepository.deleteSeries(params.id);
+            return successResponse(deleted);
+          },
+          {
+            detail: {
+              tags: ["Series"],
+              summary: "Delete series",
+              description: "Deletes a series by id. Requires authentication.",
+            },
+            params: seriesUuidParamsSchema,
+          },
+        )
+        .post(
+          "/series/:id/seasons",
+          async ({ params, body }) => {
+            const seriesRow = await seriesRepository.findById(params.id);
+            if (!seriesRow) {
+              throw new SeriesNotFoundError(
+                `Series with id ${params.id} not found`,
+              );
+            }
+            const created = await seasonsRepository.create({
+              seriesId: params.id,
+              title: body.title,
+              seasonNumber: body.seasonNumber,
+              ...(body.description !== undefined
+                ? { description: body.description }
+                : {}),
+              ...(body.posterUrl !== undefined
+                ? { posterUrl: body.posterUrl }
+                : {}),
+              status: body.status ?? "completed",
+              ...(body.scraperUrl !== undefined
+                ? { scraperUrl: body.scraperUrl }
+                : {}),
+              ...(body.source !== undefined ? { source: body.source } : {}),
+              episodeOffset: body.episodeOffset ?? 0,
+            });
+            return successResponse(created);
+          },
+          {
+            detail: {
+              tags: ["Series"],
+              summary: "Create season for series",
+              description:
+                "Creates a new season for the given series. Requires authentication.",
+            },
+            params: seriesUuidParamsSchema,
+            body: createSeasonBodySchema,
+          },
+        )
+        .patch(
+          "/series/:id/episodes/order",
+          async ({ params, body }) => {
+            const seriesRow = await seriesRepository.findById(params.id);
+            if (!seriesRow) {
+              throw new SeriesNotFoundError(
+                `Series with id ${params.id} not found`,
+              );
+            }
+            await episodeRepository.updateOrders(body);
+            return successResponse({ success: true });
+          },
+          {
+            detail: {
+              tags: ["Series"],
+              summary: "Reorder episodes",
+              description:
+                "Updates the ordering of episodes within a series. Requires authentication.",
+            },
+            params: seriesUuidParamsSchema,
+            body: reorderEpisodesBodySchema,
+          },
+        ),
     );
 };

@@ -1,4 +1,8 @@
 import { createHmac, randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
+import type { UserRole } from "@repo/contracts";
+import { users } from "@repo/db";
+import { db } from "./db";
 import { request, type App } from "./app";
 
 export interface AuthResult {
@@ -6,6 +10,7 @@ export interface AuthResult {
     id: string;
     email: string;
     name?: string;
+    role: UserRole;
     createdAt: string;
   };
   accessToken: string;
@@ -76,6 +81,28 @@ export async function registerUser(
     accessToken: data.data.tokens.accessToken,
     refreshToken,
     cookies: response.cookies,
+  };
+}
+
+/**
+ * Register a new user and promote them to `admin` in the test database.
+ */
+export async function registerAdminUser(
+  app: App,
+  overrides: RegisterUserOptions = {},
+): Promise<AuthResult> {
+  const registered = await registerUser(app, overrides);
+  await db
+    .update(users)
+    .set({ role: "admin" })
+    .where(eq(users.id, registered.user.id));
+
+  return {
+    ...registered,
+    user: {
+      ...registered.user,
+      role: "admin",
+    },
   };
 }
 

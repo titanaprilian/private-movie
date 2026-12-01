@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join, basename } from "node:path";
 import { mkdir, writeFile } from "node:fs/promises";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 import { users, series, seasons, episodes, archiveIngestJobs } from "@repo/db";
 import { eq } from "drizzle-orm";
@@ -229,7 +229,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
     });
 
     it("returns 404 when series does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const res = await request(app, {
         method: "POST",
         path: `/api/series/${crypto.randomUUID()}/archive-ingest/jobs`,
@@ -241,7 +241,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("creates a new job and returns HTTP 200 with the job", async () => {
       const { seriesId } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const res = await request(app, {
         method: "POST",
         path: `/api/series/${seriesId}/archive-ingest/jobs`,
@@ -261,7 +261,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns the same job (idempotent) when submitted twice with the same URL", async () => {
       const { seriesId } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const url = "https://example.com/idempotent-pack.zip";
       const res1 = await request(app, {
         method: "POST",
@@ -297,7 +297,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns 404 when job does not exist", async () => {
       const { seriesId } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const res = await request(app, {
         method: "GET",
         path: `/api/series/${seriesId}/archive-ingest/jobs/${crypto.randomUUID()}`,
@@ -308,7 +308,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns job state, progress, entries, and error details", async () => {
       const { seriesId } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       // Create a job
       const createRes = await request(app, {
         method: "POST",
@@ -339,7 +339,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns the lightweight progress shape with ?summary=true on an active upload job", async () => {
       const { seriesId, ep1Id, ep2Id } = await createSeriesAndEpisodes();
-      const { user, accessToken } = await registerUser(app);
+      const { user, accessToken } = await registerAdminUser(app);
       const jobId = crypto.randomUUID();
       const stagingPath = join(testTmpBase, jobId);
       mkdirSync(stagingPath, { recursive: true });
@@ -444,7 +444,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
         s3StorageService: makeFakeS3() as never,
       });
 
-      const { accessToken } = await registerUser(hangApp);
+      const { accessToken } = await registerAdminUser(hangApp);
       const { seriesId: hSeriesId } = await createSeriesAndEpisodes();
 
       const createRes = await request(hangApp, {
@@ -485,7 +485,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns 404 when job does not exist", async () => {
       const { seriesId, ep1Id } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const res = await request(app, {
         method: "POST",
         path: `/api/series/${seriesId}/archive-ingest/jobs/${crypto.randomUUID()}/confirm`,
@@ -544,7 +544,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
       });
 
       // Register a user (who may not own the job, but route just needs auth)
-      const { accessToken } = await registerUser(confirmApp);
+      const { accessToken } = await registerAdminUser(confirmApp);
 
       const res = await request(confirmApp, {
         method: "POST",
@@ -577,7 +577,7 @@ describe("Archive Ingest Jobs REST Endpoints", () => {
 
     it("returns 404 when job does not exist", async () => {
       const { seriesId } = await createSeriesAndEpisodes();
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const res = await request(app, {
         method: "POST",
         path: `/api/series/${seriesId}/archive-ingest/jobs/${crypto.randomUUID()}/retry`,

@@ -2,7 +2,7 @@ import { describe, expect, it, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import { episodes, seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { db } from "../../utils/db";
 
 async function insertTestSeries(): Promise<{ id: string }> {
@@ -96,7 +96,7 @@ describe("PATCH /series/:id/episodes/order", () => {
 
   describe("error handling", () => {
     it("returns 404 when series ID does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const missingSeriesId = crypto.randomUUID();
       const ep1Id = crypto.randomUUID();
 
@@ -115,7 +115,7 @@ describe("PATCH /series/:id/episodes/order", () => {
     });
 
     it("returns 404 when episode ID in array does not exist and transaction rolls back", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const s = await insertTestSeries();
       const ep1 = await insertTestEpisode(s.id, 1);
       const missingEpId = crypto.randomUUID();
@@ -146,7 +146,7 @@ describe("PATCH /series/:id/episodes/order", () => {
 
   describe("bulk update functionality", () => {
     it("successfully updates episode orders in bulk", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const s = await insertTestSeries();
       const ep1 = await insertTestEpisode(s.id, 1);
       const ep2 = await insertTestEpisode(s.id, 2);

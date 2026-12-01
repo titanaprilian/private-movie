@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeAll, vi } from "vitest";
 import { videoSources as videoSourcesTable, seasons, series } from "@repo/db";
 import { buildApp, request, type App } from "../../utils/app";
-import { registerUser, authHeaders } from "../../utils/auth";
+import { registerAdminUser, authHeaders } from "../../utils/auth";
 import { createMockS3 } from "../../utils/s3";
 import { db } from "../../utils/db";
 import { episodes } from "@repo/db";
@@ -313,7 +313,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 EPISODE_NOT_FOUND when requesting presign upload for non-existent episode", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -337,7 +337,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
         }),
       });
 
-      const { accessToken } = await registerUser(unconfiguredApp);
+      const { accessToken } = await registerAdminUser(unconfiguredApp);
       const episode = await insertTestEpisode();
 
       const response = await request(unconfiguredApp, {
@@ -365,7 +365,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
       });
 
       const customApp = await buildApp({ s3StorageService: mockS3Service });
-      const { accessToken } = await registerUser(customApp);
+      const { accessToken } = await registerAdminUser(customApp);
       const episode = await insertTestEpisode();
 
       const response = await request(customApp, {
@@ -407,7 +407,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 EPISODE_NOT_FOUND when uploading source to non-existent episode", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
       const formData = new FormData();
       formData.append(
@@ -438,7 +438,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
         }),
       });
 
-      const { accessToken } = await registerUser(unconfiguredApp);
+      const { accessToken } = await registerAdminUser(unconfiguredApp);
       const episode = await insertTestEpisode();
       const formData = new FormData();
       formData.append(
@@ -491,7 +491,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
       });
 
       const customApp = await buildApp({ s3StorageService: mockS3Service });
-      const { accessToken } = await registerUser(customApp);
+      const { accessToken } = await registerAdminUser(customApp);
       const episode = await insertTestEpisode();
 
       const formData = new FormData();
@@ -561,7 +561,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
         const mockS3Service = createMockS3();
 
         const customApp = await buildApp({ s3StorageService: mockS3Service });
-        const { accessToken } = await registerUser(customApp);
+        const { accessToken } = await registerAdminUser(customApp);
         const episode = await insertTestEpisode();
 
         // Create a blob larger than 10MB (11MB)
@@ -601,7 +601,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
         const mockS3Service = createMockS3();
 
         const customApp = await buildApp({ s3StorageService: mockS3Service });
-        const { accessToken } = await registerUser(customApp);
+        const { accessToken } = await registerAdminUser(customApp);
         const episode = await insertTestEpisode();
 
         const largeBlob = new Blob([new Uint8Array(2 * 1024 * 1024)], {
@@ -660,7 +660,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
       });
 
       const customApp = await buildApp({ s3StorageService: mockS3Service });
-      const { accessToken } = await registerUser(customApp);
+      const { accessToken } = await registerAdminUser(customApp);
       const episode = await insertTestEpisode();
 
       const controller = new AbortController();
@@ -710,7 +710,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 EPISODE_NOT_FOUND when adding sources to non-existent episode", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const nonexistentId = crypto.randomUUID();
 
       const response = await request(app, {
@@ -732,7 +732,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("successfully creates new video sources including s3 type and returns episode with nested videoSources", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
 
       const response = await request(app, {
@@ -819,7 +819,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 EPISODE_NOT_FOUND when episode id does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const source = await insertTestVideoSource(episode.id);
       const nonexistentEpId = crypto.randomUUID();
@@ -839,7 +839,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 VIDEO_SOURCE_NOT_FOUND when source id does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const nonexistentSourceId = crypto.randomUUID();
 
@@ -858,7 +858,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 VIDEO_SOURCE_NOT_FOUND when source belongs to a different episode", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const ep1 = await insertTestEpisode();
       const ep2 = await insertTestEpisode();
       const sourceOnEp2 = await insertTestVideoSource(ep2.id);
@@ -878,7 +878,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("successfully updates video source label, quality, and type to/from s3", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const source = await insertTestVideoSource(episode.id, {
         type: "embed",
@@ -950,7 +950,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 EPISODE_NOT_FOUND when episode id does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const source = await insertTestVideoSource(episode.id);
       const nonexistentEpId = crypto.randomUUID();
@@ -969,7 +969,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 VIDEO_SOURCE_NOT_FOUND when source id does not exist", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const nonexistentSourceId = crypto.randomUUID();
 
@@ -987,7 +987,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("returns 404 VIDEO_SOURCE_NOT_FOUND when source belongs to a different episode", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const ep1 = await insertTestEpisode();
       const ep2 = await insertTestEpisode();
       const sourceOnEp2 = await insertTestVideoSource(ep2.id);
@@ -1006,7 +1006,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("successfully deletes video source and returns updated episode without deleted source", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
       const s1 = await insertTestVideoSource(episode.id, {
         label: "To Delete",
@@ -1032,7 +1032,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
     });
 
     it("persists and returns storageProviderId when creating video sources with a provider", async () => {
-      const { accessToken } = await registerUser(app);
+      const { accessToken } = await registerAdminUser(app);
       const episode = await insertTestEpisode();
 
       // Create a storage provider
@@ -1115,7 +1115,7 @@ describe("Video Sources API (CRUD & Episode Detail)", () => {
           mockRegistry as unknown as StorageProviderRegistry,
       });
 
-      const { accessToken } = await registerUser(customApp);
+      const { accessToken } = await registerAdminUser(customApp);
       const episode = await insertTestEpisode();
 
       const provRes = await request(customApp, {

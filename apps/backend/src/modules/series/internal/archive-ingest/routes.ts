@@ -1,6 +1,6 @@
 import { Elysia } from "elysia";
 import { createStorageProviderRegistry } from "@repo/media-service";
-import { authGuard } from "../../../../lib/auth";
+import { adminGuard } from "../../../../lib/auth";
 import { successResponse, errorResponse } from "../../../../lib/response";
 import { SeriesNotFoundError } from "../errors";
 import { createSeriesRepository } from "../catalog/repository";
@@ -18,7 +18,6 @@ import {
 } from "../../schemas";
 
 export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
-  const auth = authGuard(options.authService);
   const storageRegistry =
     options.storageProviderRegistry ??
     createStorageProviderRegistry(options.db, options.s3StorageService);
@@ -53,6 +52,7 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         : { stagingBaseDir: "/tmp/archive-ingest-staging" }),
     });
   return new Elysia({ name: "series-archive-ingest-routes" })
+    .use(adminGuard({ db: options.db, authService: options.authService }))
     .post(
       "/series/:id/archive-ingest/jobs",
       async ({ params, body, headers }) => {
@@ -77,7 +77,6 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(job);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Start archive ingest job",
@@ -101,7 +100,6 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(job);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Poll archive ingest job",
@@ -144,7 +142,6 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         }
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Confirm archive ingest job selection",
@@ -165,7 +162,6 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         return successResponse(cancelled);
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Cancel archive ingest job",
@@ -196,7 +192,6 @@ export const archiveIngestRoutes = (options: SeriesRoutesOptions) => {
         }
       },
       {
-        beforeHandle: auth,
         detail: {
           tags: ["Series"],
           summary: "Retry failed archive ingest job",
