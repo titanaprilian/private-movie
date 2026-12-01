@@ -90,6 +90,7 @@ export const addVideoSourcesBodySchema = t.Object({
 
 export const scrapeSourcesBodySchema = t.Object({
   sourceUrl: t.String({ format: "uri" }),
+  scrapedDate: t.Optional(t.Nullable(t.String())),
 });
 
 export const updateVideoSourceBodySchema = t.Object({

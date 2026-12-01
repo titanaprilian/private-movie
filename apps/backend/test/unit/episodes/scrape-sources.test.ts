@@ -71,7 +71,9 @@ describe("createMediaService scrapeAndSaveSources", () => {
     await db.delete(series);
   });
 
-  async function createEpisodeFixture() {
+  async function createEpisodeFixture(fixtureOptions?: {
+    airDate?: Date | null;
+  }) {
     const seriesId = crypto.randomUUID();
     const seasonId = crypto.randomUUID();
     const episodeId = crypto.randomUUID();
@@ -99,6 +101,7 @@ describe("createMediaService scrapeAndSaveSources", () => {
       seasonId,
       title: "Episode 1",
       order: 1,
+      airDate: fixtureOptions?.airDate ?? null,
       createdAt: now,
       updatedAt: now,
     });
@@ -204,5 +207,70 @@ describe("createMediaService scrapeAndSaveSources", () => {
         vs.url.includes("videobello.example.com"),
       ),
     ).toBe(true);
+  });
+
+  it("updates episode airDate when a valid scrapedDate is provided", async () => {
+    const episodeId = await createEpisodeFixture();
+
+    const result = await service.scrapeAndSaveSources(
+      episodeId,
+      "https://otakudesu.blog/episode/test-ep-1/",
+      "18 Agustus, 2026",
+    );
+
+    expect(result.airDate?.toISOString()).toBe("2026-08-18T00:00:00.000Z");
+
+    const [savedEpisode] = await db
+      .select()
+      .from(episodes)
+      .where(eq(episodes.id, episodeId));
+    expect(savedEpisode.airDate?.toISOString()).toBe(
+      "2026-08-18T00:00:00.000Z",
+    );
+  });
+
+  it("preserves existing episode airDate when scrapedDate is unparseable or empty", async () => {
+    const existingAirDate = new Date("2025-03-10T00:00:00.000Z");
+    const episodeId = await createEpisodeFixture({ airDate: existingAirDate });
+
+    const unparseableResult = await service.scrapeAndSaveSources(
+      episodeId,
+      "https://otakudesu.blog/episode/test-ep-1/",
+      "not-a-valid-date",
+    );
+    expect(unparseableResult.airDate?.toISOString()).toBe(
+      existingAirDate.toISOString(),
+    );
+
+    const emptyResult = await service.scrapeAndSaveSources(
+      episodeId,
+      "https://otakudesu.blog/episode/test-ep-1/",
+      "",
+    );
+    expect(emptyResult.airDate?.toISOString()).toBe(
+      existingAirDate.toISOString(),
+    );
+  });
+
+  it("preserves existing episode airDate when scrapedDate is omitted or null", async () => {
+    const existingAirDate = new Date("2025-03-10T00:00:00.000Z");
+    const episodeId = await createEpisodeFixture({ airDate: existingAirDate });
+
+    const omittedResult = await service.scrapeAndSaveSources(
+      episodeId,
+      "https://otakudesu.blog/episode/test-ep-1/",
+    );
+    expect(omittedResult.airDate?.toISOString()).toBe(
+      existingAirDate.toISOString(),
+    );
+
+    const nullResult = await service.scrapeAndSaveSources(
+      episodeId,
+      "https://otakudesu.blog/episode/test-ep-1/",
+      null,
+    );
+    expect(nullResult.airDate?.toISOString()).toBe(
+      existingAirDate.toISOString(),
+    );
   });
 });
