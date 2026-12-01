@@ -14,8 +14,8 @@ const MOCK_HERO = {
   genres: [{ id: "g-1", name: "Action", slug: "action" }],
 };
 
-test.describe("Mobile Hero SVH Stability", () => {
-  test("hero-slider uses 100svh, keeps constant height on scroll, and has no horizontal overflow", async ({
+test.describe("Mobile Hero Stable VH Stability", () => {
+  test("hero-slider locks --stable-vh across scroll and height-only resizes, updates on width change, and has no horizontal overflow", async ({
     page,
   }) => {
     await page.addInitScript(() => {
@@ -51,8 +51,13 @@ test.describe("Mobile Hero SVH Stability", () => {
     await expect(heroSlider).toBeVisible({ timeout: 15000 });
 
     const classAttr = await heroSlider.getAttribute("class");
-    expect(classAttr).toContain("h-[100svh]");
+    expect(classAttr).toContain("h-[var(--stable-vh,100svh)]");
     expect(classAttr).not.toContain("100dvh");
+
+    const initialStableVh = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue("--stable-vh"),
+    );
+    expect(initialStableVh).toBe("844px");
 
     const initialBox = await heroSlider.boundingBox();
     expect(initialBox).not.toBeNull();
@@ -70,6 +75,28 @@ test.describe("Mobile Hero SVH Stability", () => {
     const scrolledBox = await heroSlider.boundingBox();
     expect(scrolledBox).not.toBeNull();
     expect(scrolledBox!.height).toBe(initialBox!.height);
+
+    // Simulate WKWebView bottom toolbar collapse (height-only resize)
+    await page.setViewportSize({ width: 390, height: 920 });
+    await page.waitForTimeout(150);
+
+    const afterHeightResizeStableVh = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue("--stable-vh"),
+    );
+    expect(afterHeightResizeStableVh).toBe("844px");
+
+    const afterHeightResizeBox = await heroSlider.boundingBox();
+    expect(afterHeightResizeBox).not.toBeNull();
+    expect(afterHeightResizeBox!.height).toBe(initialBox!.height);
+
+    // Width-changing resize updates --stable-vh
+    await page.setViewportSize({ width: 430, height: 920 });
+    await page.waitForTimeout(150);
+
+    const afterWidthResizeStableVh = await page.evaluate(() =>
+      document.documentElement.style.getPropertyValue("--stable-vh"),
+    );
+    expect(afterWidthResizeStableVh).toBe("920px");
 
     const hasHorizontalOverflow = await page.evaluate(
       () =>

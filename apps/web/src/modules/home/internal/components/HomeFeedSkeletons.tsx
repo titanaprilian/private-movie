@@ -6,7 +6,7 @@ export function HomeFeedHeroSkeleton() {
       data-testid="hero-skeleton"
       aria-busy="true"
       aria-label="Loading featured series"
-      className="relative h-[100svh] md:h-[85vh] min-h-[550px] w-full bg-[var(--bg)] flex items-end p-8 md:p-16"
+      className="relative h-[var(--stable-vh,100svh)] md:h-[85vh] min-h-[550px] w-full bg-[var(--bg)] flex items-end p-8 md:p-16"
     >
       <div className="max-w-3xl space-y-4 w-full">
         <ChunkySkeleton className="h-4 w-32" />

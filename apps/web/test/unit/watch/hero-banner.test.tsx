@@ -118,11 +118,14 @@ describe('SeriesHeroBanner cinematic layout', () => {
     expect(left).toHaveClass('hidden', 'md:block', 'hero-fade-left');
   });
 
-  it('keeps mobile height at 65svh so the portrait poster has breathing room', () => {
+  it('keeps mobile height at 65% of --stable-vh (100svh fallback) so the portrait poster has breathing room', () => {
     render(<SeriesHeroBanner series={baseSeries} onPlay={onPlay} />);
 
     const artwork = screen.getByTestId('hero-artwork');
-    expect(artwork).toHaveClass('h-[65svh]', 'min-h-[420px]');
+    expect(artwork).toHaveClass(
+      'h-[calc(var(--stable-vh,100svh)*0.65)]',
+      'min-h-[420px]'
+    );
     expect(artwork).toHaveClass('md:h-[85vh]', 'md:min-h-[550px]');
   });
 

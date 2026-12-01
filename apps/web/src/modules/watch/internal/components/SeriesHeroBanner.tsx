@@ -107,7 +107,7 @@ export function SeriesHeroBanner({
           the episode explorer below the fold; full cinematic height on desktop. */}
       <div
         data-testid="hero-artwork"
-        className="relative h-[65svh] md:h-[85vh] min-h-[420px] md:min-h-[550px] w-full bg-[var(--bg)] overflow-hidden"
+        className="relative h-[calc(var(--stable-vh,100svh)*0.65)] md:h-[85vh] min-h-[420px] md:min-h-[550px] w-full bg-[var(--bg)] overflow-hidden"
       >
         {mobileImage ? (
           <img

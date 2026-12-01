@@ -785,7 +785,7 @@ describe('SeriesWatchView', () => {
 
       const container = screen.getByTestId('watch-player-container');
       expect(container.className).toMatch(
-        /w-\[min\(100%,calc\(\(100svh-12rem\)\*16\/9\)\)\]/
+        /w-\[min\(100%,calc\(\(var\(--stable-vh,100svh\)-12rem\)\*16\/9\)\)\]/
       );
       expect(container.className).toMatch(/aspect-video/);
       expect(container.className).toMatch(/mx-auto/);
