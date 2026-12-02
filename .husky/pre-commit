@@ -6,4 +6,10 @@ command -v bunx >/dev/null 2>&1 || {
 # Scope gate first: a blocked commit costs ~20ms instead of a full lint pass.
 bash scripts/check-commit-scope.sh || exit 1
 
+if command -v gitleaks >/dev/null 2>&1 && gitleaks version >/dev/null 2>&1; then
+  gitleaks protect --staged --config .gitleaks.toml --redact || exit 1
+else
+  echo "pre-commit: warning: 'gitleaks' not found; skipping staged secret scan. Install gitleaks to enable local secret checks." >&2
+fi
+
 bunx lint-staged
