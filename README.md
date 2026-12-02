@@ -217,3 +217,13 @@ bun run clean           # Clean build outputs
 ```
 
 Commits are gated by Husky + lint-staged — one app per commit, formatting/ESLint on staged files, typecheck on push (see [`AGENTS.md`](./AGENTS.md#commits)).
+
+## Contributing
+
+Contributions are welcome. Read [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the workflow, conventions, and quality gates.
+
+## License
+
+Copyright (C) 2026 Titan Aprilian. Licensed under the [GNU AGPLv3](./LICENSE) (`AGPL-3.0-only`).
+
+In plain terms: you may use, modify, and self-host this project, including commercially. If you run a modified version as a network service, you must make its complete source code available to its users under AGPLv3.
