@@ -1279,4 +1279,283 @@ describe('VideoPlayer component', () => {
       expect(pauseSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe('controls auto-hide timer reset on interactions', () => {
+    it('keeps desktop and mobile controls visible across repeated skip clicks and hides 3000ms after the final click', () => {
+      vi.useFakeTimers();
+      try {
+        renderWithProviders(
+          <VideoPlayer src="https://example.com/video.mp4" />
+        );
+
+        const video = screen.getByTestId('custom-video-element');
+        fireEvent.play(video);
+
+        const controlBar = screen.getByTestId('video-control-bar');
+        const mobileBar = screen.getByTestId('video-mobile-bar');
+        const mobileCenter = screen.getByTestId('video-center-controls');
+
+        const desktopSkipFwd = within(controlBar).getByRole('button', {
+          name: /skip forward 5 seconds/i,
+        });
+        const mobileSkipBack = within(mobileCenter).getByRole('button', {
+          name: /skip back 5 seconds/i,
+        });
+
+        // Click at t=1200ms, t=2400ms, t=3600ms (total >3000ms, <3000ms between clicks)
+        act(() => {
+          vi.advanceTimersByTime(1200);
+        });
+        fireEvent.click(desktopSkipFwd);
+
+        act(() => {
+          vi.advanceTimersByTime(1200);
+        });
+        fireEvent.click(mobileSkipBack);
+
+        act(() => {
+          vi.advanceTimersByTime(1200);
+        });
+        fireEvent.click(desktopSkipFwd);
+
+        // At t=3600ms (past initial 3000ms), all controls must still be visible
+        expect(controlBar.className).toContain('opacity-100');
+        expect(mobileBar.className).toContain('opacity-100');
+        expect(mobileCenter.className).toContain('opacity-100');
+
+        // 2900ms after final click: still visible
+        act(() => {
+          vi.advanceTimersByTime(2900);
+        });
+        expect(controlBar.className).toContain('opacity-100');
+        expect(mobileBar.className).toContain('opacity-100');
+        expect(mobileCenter.className).toContain('opacity-100');
+
+        // 3000ms+ after final click: auto-hides
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(controlBar.className).toContain('opacity-0');
+        expect(mobileBar.className).toContain('opacity-0');
+        expect(mobileCenter.className).toContain('opacity-0');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('resets 3000ms auto-hide timer on mouseMove, scrubber seek, volume change, mute, episode nav, fullscreen, and double-tap seek', () => {
+      vi.useFakeTimers();
+      try {
+        const onNext = vi.fn();
+        const onPrev = vi.fn();
+        renderWithProviders(
+          <VideoPlayer
+            src="https://example.com/video.mp4"
+            hasNextEpisode
+            onNextEpisode={onNext}
+            hasPrevEpisode
+            onPrevEpisode={onPrev}
+          />
+        );
+
+        const video = screen.getByTestId(
+          'custom-video-element'
+        ) as HTMLVideoElement;
+        Object.defineProperty(video, 'duration', {
+          value: 120,
+          writable: true,
+        });
+        fireEvent.loadedMetadata(video);
+        fireEvent.play(video);
+
+        const container = screen.getByTestId('video-player-container');
+        container.requestFullscreen = vi.fn().mockResolvedValue(undefined);
+        const controlBar = screen.getByTestId('video-control-bar');
+
+        const advanceAndVerifyVisible = (action: () => void) => {
+          act(() => {
+            vi.advanceTimersByTime(2500);
+          });
+          action();
+          // Advancing another 2500ms (total 5000ms since previous reset) should still keep controls visible
+          act(() => {
+            vi.advanceTimersByTime(2500);
+          });
+          expect(controlBar.className).toContain('opacity-100');
+        };
+
+        advanceAndVerifyVisible(() => fireEvent.mouseMove(container));
+
+        const scrubber = within(controlBar).getByLabelText(
+          /progress/i
+        ) as HTMLInputElement;
+        advanceAndVerifyVisible(() =>
+          fireEvent.change(scrubber, { target: { value: '30' } })
+        );
+
+        const volumeSlider = within(controlBar).getByLabelText(
+          /volume/i
+        ) as HTMLInputElement;
+        advanceAndVerifyVisible(() =>
+          fireEvent.change(volumeSlider, { target: { value: '0.5' } })
+        );
+
+        const muteBtn = within(controlBar).getByRole('button', {
+          name: /mute/i,
+        });
+        advanceAndVerifyVisible(() => fireEvent.click(muteBtn));
+
+        const nextBtn = within(controlBar).getByRole('button', {
+          name: /next episode/i,
+        });
+        advanceAndVerifyVisible(() => fireEvent.click(nextBtn));
+
+        const prevBtn = within(controlBar).getByRole('button', {
+          name: /previous episode/i,
+        });
+        advanceAndVerifyVisible(() => fireEvent.click(prevBtn));
+
+        const fsBtn = within(controlBar).getByRole('button', {
+          name: /fullscreen/i,
+        });
+        advanceAndVerifyVisible(() => fireEvent.click(fsBtn));
+
+        // Double-tap seek on right side of container
+        vi.spyOn(container, 'getBoundingClientRect').mockReturnValue({
+          left: 0,
+          top: 0,
+          width: 400,
+          height: 225,
+          right: 400,
+          bottom: 225,
+          x: 0,
+          y: 0,
+          toJSON: () => {},
+        });
+        advanceAndVerifyVisible(() => {
+          fireEvent.touchStart(container, {
+            touches: [{ clientX: 350, clientY: 100 }],
+          });
+          act(() => {
+            vi.advanceTimersByTime(100);
+          });
+          fireEvent.touchStart(container, {
+            touches: [{ clientX: 350, clientY: 100 }],
+          });
+        });
+
+        // Stop interacting for 3000ms -> controls auto-hide
+        act(() => {
+          vi.advanceTimersByTime(3000);
+        });
+        expect(controlBar.className).toContain('opacity-0');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('resets 3000ms timer on keyboard shortcuts only when controls are visible, and does not reveal hidden controls', () => {
+      vi.useFakeTimers();
+      try {
+        renderWithProviders(
+          <VideoPlayer src="https://example.com/video.mp4" />
+        );
+
+        const video = screen.getByTestId(
+          'custom-video-element'
+        ) as HTMLVideoElement;
+        Object.defineProperty(video, 'duration', {
+          value: 120,
+          writable: true,
+        });
+        fireEvent.loadedMetadata(video);
+        fireEvent.play(video);
+
+        const controlBar = screen.getByTestId('video-control-bar');
+
+        // Controls are visible: press ArrowRight at t=2000ms
+        act(() => {
+          vi.advanceTimersByTime(2000);
+        });
+        fireEvent.keyDown(document, { key: 'ArrowRight' });
+
+        // At t=4000ms (2000ms after shortcut, 4000ms since play), controls stay visible
+        act(() => {
+          vi.advanceTimersByTime(2000);
+        });
+        expect(controlBar.className).toContain('opacity-100');
+
+        // Wait remaining 1000ms+ -> controls hide
+        act(() => {
+          vi.advanceTimersByTime(1100);
+        });
+        expect(controlBar.className).toContain('opacity-0');
+
+        // Controls are hidden: pressing ArrowRight or M must NOT reveal controls
+        fireEvent.keyDown(document, { key: 'ArrowRight' });
+        expect(controlBar.className).toContain('opacity-0');
+        fireEvent.keyDown(document, { key: 'm' });
+        expect(controlBar.className).toContain('opacity-0');
+
+        // Pausing via onPause still reveals controls
+        fireEvent.pause(video);
+        expect(controlBar.className).toContain('opacity-100');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('keeps VideoSettingsPopover open without auto-hide and resumes 3000ms auto-hide after closing', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const user = userEvent.setup({
+          advanceTimers: vi.advanceTimersByTime,
+        });
+        renderWithProviders(
+          <VideoPlayer src="https://example.com/video.mp4" />
+        );
+
+        const video = screen.getByTestId('custom-video-element');
+        fireEvent.play(video);
+
+        const controlBar = screen.getByTestId('video-control-bar');
+        const settingsButton = within(controlBar).getByRole('button', {
+          name: /video settings/i,
+        });
+        await user.click(settingsButton);
+
+        expect(
+          screen.getByTestId('video-settings-popover')
+        ).toBeInTheDocument();
+
+        // Advance well past 3000ms while settings popover is open
+        act(() => {
+          vi.advanceTimersByTime(10000);
+        });
+        expect(
+          screen.getByTestId('video-settings-popover')
+        ).toBeInTheDocument();
+        expect(controlBar.className).toContain('opacity-100');
+
+        // Close settings popover by clicking a speed option
+        await user.click(screen.getByRole('button', { name: '1.5x' }));
+        expect(
+          screen.queryByTestId('video-settings-popover')
+        ).not.toBeInTheDocument();
+
+        // Controls stay visible for 3000ms after closing, then auto-hide
+        act(() => {
+          vi.advanceTimersByTime(2500);
+        });
+        expect(controlBar.className).toContain('opacity-100');
+
+        act(() => {
+          vi.advanceTimersByTime(600);
+        });
+        expect(controlBar.className).toContain('opacity-0');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
