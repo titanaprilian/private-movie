@@ -57,6 +57,7 @@ interface MobileCenterControlsProps {
   onNextClick: () => void;
   onSeek: (seconds: number) => void;
   onTogglePlay: () => void;
+  onInteraction: () => void;
 }
 
 function MobileCenterControls({
@@ -68,10 +69,14 @@ function MobileCenterControls({
   onNextClick,
   onSeek,
   onTogglePlay,
+  onInteraction,
 }: MobileCenterControlsProps) {
   return (
     <div
       data-testid="video-center-controls"
+      onClickCapture={onInteraction}
+      onPointerDownCapture={onInteraction}
+      onKeyDownCapture={onInteraction}
       className={`@md:hidden absolute inset-0 z-10 flex items-center justify-center gap-3 sm:gap-4 pointer-events-none transition-all duration-300 ${
         visible ? 'opacity-100' : 'opacity-0 pointer-events-none'
       }`}
@@ -252,7 +257,36 @@ export function VideoPlayer({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [cancelledNextEpisode, setCancelledNextEpisode] = useState(false);
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const showControlsRef = useRef(showControls);
+  showControlsRef.current = showControls;
   const lastTouchRef = useRef(0);
+
+  const clearControlsTimeout = useCallback(() => {
+    if (controlsTimeoutRef.current) {
+      clearTimeout(controlsTimeoutRef.current);
+      controlsTimeoutRef.current = null;
+    }
+  }, []);
+
+  const scheduleAutoHide = useCallback(() => {
+    clearControlsTimeout();
+    if (isPlaying && !isSettingsOpen && !isShortcutsOpen) {
+      controlsTimeoutRef.current = setTimeout(() => {
+        setShowControls(false);
+      }, 3000);
+    }
+  }, [clearControlsTimeout, isPlaying, isSettingsOpen, isShortcutsOpen]);
+
+  const wakeControls = useCallback(() => {
+    setShowControls(true);
+    scheduleAutoHide();
+  }, [scheduleAutoHide]);
+
+  const resetControlsTimerIfVisible = useCallback(() => {
+    if (showControlsRef.current) {
+      scheduleAutoHide();
+    }
+  }, [scheduleAutoHide]);
 
   const triggerNextNavigation = useCallback(() => {
     setCountdown(null);
@@ -512,14 +546,27 @@ export function VideoPlayer({
     [volume]
   );
 
+  const withVisibleControlsTimerReset = useCallback(
+    <T extends unknown[]>(fn: (...args: T) => void) =>
+      (...args: T) => {
+        resetControlsTimerIfVisible();
+        fn(...args);
+      },
+    [resetControlsTimerIfVisible]
+  );
+
   useVideoShortcuts({
-    onTogglePlay: togglePlay,
-    onSeekRelative: seekBy,
-    onAdjustVolume: adjustVolume,
-    onToggleMute: toggleMute,
-    onToggleFullscreen: toggleFullscreen,
-    onNextEpisode: effectiveHasNext ? handleNextClick : undefined,
-    onPrevEpisode: effectiveHasPrev ? handlePrevClick : undefined,
+    onTogglePlay: withVisibleControlsTimerReset(togglePlay),
+    onSeekRelative: withVisibleControlsTimerReset(seekBy),
+    onAdjustVolume: withVisibleControlsTimerReset(adjustVolume),
+    onToggleMute: withVisibleControlsTimerReset(toggleMute),
+    onToggleFullscreen: withVisibleControlsTimerReset(toggleFullscreen),
+    onNextEpisode: effectiveHasNext
+      ? withVisibleControlsTimerReset(handleNextClick)
+      : undefined,
+    onPrevEpisode: effectiveHasPrev
+      ? withVisibleControlsTimerReset(handlePrevClick)
+      : undefined,
   });
 
   useEffect(() => {
@@ -531,25 +578,16 @@ export function VideoPlayer({
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
-  const wakeControls = useCallback(() => {
-    setShowControls(true);
-  }, []);
-
   // Single effect owns the 3-second auto-hide timer: whenever controls are
   // visible while playing (and the settings popover / shortcuts dialog is
-  // closed), hide them after 3s of inactivity. Any wake/toggle resets the
-  // timer by re-running this effect.
+  // closed), hide them after 3s of inactivity.
   useEffect(() => {
-    if (controlsTimeoutRef.current) {
-      clearTimeout(controlsTimeoutRef.current);
-      controlsTimeoutRef.current = null;
+    if (showControls) {
+      scheduleAutoHide();
+    } else {
+      clearControlsTimeout();
     }
-    if (showControls && isPlaying && !isSettingsOpen && !isShortcutsOpen) {
-      controlsTimeoutRef.current = setTimeout(() => {
-        setShowControls(false);
-      }, 3000);
-    }
-  }, [showControls, isPlaying, isSettingsOpen, isShortcutsOpen]);
+  }, [showControls, scheduleAutoHide, clearControlsTimeout]);
 
   const handleMouseMove = () => {
     wakeControls();
@@ -736,11 +774,17 @@ export function VideoPlayer({
         onNextClick={handleNextClick}
         onSeek={seekBy}
         onTogglePlay={togglePlay}
+        onInteraction={wakeControls}
       />
 
       {/* Mobile edge-to-edge gradient scrim: seek bar + time / settings / fullscreen */}
       <div
         data-testid="video-mobile-bar"
+        onClickCapture={wakeControls}
+        onChangeCapture={wakeControls}
+        onInputCapture={wakeControls}
+        onPointerDownCapture={wakeControls}
+        onKeyDownCapture={wakeControls}
         className={`@md:hidden absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-3 pb-2 pt-6 transition-all duration-300 flex flex-col gap-1 min-w-0 ${
           showControls || isSettingsOpen || isShortcutsOpen
             ? 'opacity-100 translate-y-0'
@@ -785,6 +829,11 @@ export function VideoPlayer({
       {/* Desktop unified bottom bar (wide containers only) */}
       <div
         data-testid="video-control-bar"
+        onClickCapture={wakeControls}
+        onChangeCapture={wakeControls}
+        onInputCapture={wakeControls}
+        onPointerDownCapture={wakeControls}
+        onKeyDownCapture={wakeControls}
         className={`hidden @md:flex absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3 pt-8 transition-all duration-300 flex-col gap-2 min-w-0 ${
           showControls || isSettingsOpen || isShortcutsOpen
             ? 'opacity-100 translate-y-0'
