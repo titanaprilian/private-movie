@@ -1,0 +1,36 @@
+title = "Private Movie Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ephemeral CI E2E test JWT_SECRET in GitHub Actions workflow"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexes = ['''JWT_SECRET:\s*514fbdf9f074b52110b9f1d48a73ea7edf8a8f9abbc0766c7319fe1a4650fadc''']
+
+[[allowlists]]
+description = "Deterministic synthetic fallback encryption key used only when STORAGE_ENCRYPTION_KEY is unset in local/test environments"
+condition = "AND"
+paths = ['''^packages/media-service/src/internal/s3/encryption\.ts$''']
+regexes = ['''0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef''']
+
+[[allowlists]]
+description = "Synthetic MinIO root password fixture in storage integration test"
+condition = "AND"
+paths = ['''^apps/backend/test/integration/storage/minio-spinup-http\.test\.ts$''']
+regexes = ['''env-root-pass-123''']
+
+[[allowlists]]
+description = "Synthetic legacy S3 secret key fixture in historical startup-migration integration test"
+condition = "AND"
+paths = ['''^apps/backend/test/integration/storage/startup-migration\.test\.ts$''']
+regexes = ['''LEGACY_SECRET_456''']
+
+[[allowlists]]
+description = "Public Cloudflare Web Analytics beacon site tokens inside scraped HTML test fixtures"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^(apps/backend|packages/media-scraper)/test/fixtures/episodes/.*\.html$''']
+regexes = ['''data-cf-beacon='\{"version":"[^"]+","token":"[a-f0-9]+","r":1\}''']
