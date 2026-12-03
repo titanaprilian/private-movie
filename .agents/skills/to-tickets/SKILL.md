@@ -62,7 +62,7 @@ Whenever a ticket touches `apps/web` (or `apps/android-tv` UI) and describes a v
    ```bash
    RAW_URL=$(.agents/skills/to-tickets/scripts/upload-evidence.sh artifacts/verify/<ticket-slug>/<name>.png "Visual evidence for <title>")
    ```
-3. **Embed inline in `## Visual evidence`** using `![<alt>](<RAW_URL>)` alongside the local `artifacts/verify/...` path so developers see the screenshot directly in the issue.
+3. **Embed inline in `## Visual evidence`** using the returned `RAW_URL` (formatted as `![<alt>](https://gist.githubusercontent.com/<owner>/<id>/raw/<file>.png)`) alongside the local `artifacts/verify/...` path so developers see the screenshot directly in the issue.
 
 ### 4. Publish to GitHub Issues via `gh-cli`
 
