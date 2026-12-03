@@ -53,7 +53,18 @@ Ask the user:
 - Are the dependencies and app boundaries accurate?
 - Should any ticket be split or combined?
 
-### 3. Publish to GitHub Issues via `gh-cli`
+### 3. Capture & Host Visual Evidence (Frontend Issues)
+
+Whenever a ticket touches `apps/web` (or `apps/android-tv` UI) and describes a visual bug, layout problem, or UI enhancement:
+
+1. **Capture a real screenshot** of the current UI state under `artifacts/verify/<ticket-slug>/<name>.png` (using the `verify` skill's `.agents/skills/verify/scripts/control.sh drive`, or a short Playwright + Vite capture with mocked `/api/**` if no seeded database is running). For Android TV, capture via ADB if a device is connected.
+2. **Host the image** so it renders inline on GitHub (since `gh issue create` cannot upload binary attachments directly):
+   ```bash
+   RAW_URL=$(.agents/skills/to-tickets/scripts/upload-evidence.sh artifacts/verify/<ticket-slug>/<name>.png "Visual evidence for <title>")
+   ```
+3. **Embed inline in `## Visual evidence`** using the returned `RAW_URL` (formatted as `![<alt>](https://gist.githubusercontent.com/<owner>/<id>/raw/<file>.png)`) alongside the local `artifacts/verify/...` path so developers see the screenshot directly in the issue.
+
+### 4. Publish to GitHub Issues via `gh-cli`
 
 Once approved, publish the tickets in topological dependency order (blockers first).
 
@@ -96,7 +107,7 @@ For each ticket, write the body to a temporary file (`/tmp/ticket-<n>.md`) using
 
 ## Visual evidence
 
-<Screenshot link or "No screenshot collected. Backend/logic change.">
+<For frontend UI issues: `![<alt>](https://gist.githubusercontent.com/<owner>/<id>/raw/<file>.png)` + local `artifacts/verify/...` path. For backend/logic-only issues: "No screenshot collected. Backend/logic change.">
 
 ## Implementation scope
 
@@ -137,6 +148,6 @@ gh issue create \
 
 Capture the created issue URL and `#<id>` to link into subsequent tickets that depend on it.
 
-### 4. Report Back
+### 5. Report Back
 
 Output a summary of all published tickets with clickable GitHub issue links and their dependency chain so the user or issue orchestrator can begin execution.
