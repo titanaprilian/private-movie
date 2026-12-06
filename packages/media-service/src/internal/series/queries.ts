@@ -7,7 +7,6 @@ import {
   exists,
   ilike,
   inArray,
-  or,
   sql,
 } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -186,9 +185,7 @@ export async function list<
 
   if (params.q && params.q.trim() !== "") {
     const pattern = `%${params.q.trim()}%`;
-    conditions.push(
-      or(ilike(series.title, pattern), ilike(series.description, pattern)),
-    );
+    conditions.push(ilike(series.title, pattern));
   }
 
   if (params.filter === "featured") {
