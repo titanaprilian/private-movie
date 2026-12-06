@@ -303,6 +303,119 @@ describe('CatalogSearch Component', () => {
     );
     expect(screen.queryByTestId('search-dropdown')).not.toBeInTheDocument();
   });
+
+  it.each(['a', ' a '])(
+    'does not open dropdown or call fetchSeries for sub-minimum query %j',
+    (shortQuery) => {
+      vi.useFakeTimers();
+      try {
+        const queryClient = createTestQueryClient();
+        renderWithProviders(<CatalogSearch />, { queryClient });
+
+        const input = screen.getByRole('textbox', {
+          name: 'Search series catalog',
+        });
+        fireEvent.change(input, { target: { value: shortQuery } });
+
+        expect(screen.queryByTestId('search-dropdown')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('search-skeleton')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('search-empty')).not.toBeInTheDocument();
+        expect(
+          screen.getByRole('button', { name: 'Clear search' })
+        ).toBeInTheDocument();
+
+        act(() => {
+          vi.advanceTimersByTime(300);
+        });
+
+        expect(fetchSeries).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('search-dropdown')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('search-skeleton')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('search-empty')).not.toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
+  it('immediately hides dropdown and skips fetchSeries when backspacing to 1 character', async () => {
+    vi.useFakeTimers();
+    try {
+      const queryClient = createTestQueryClient();
+      renderWithProviders(<CatalogSearch />, { queryClient });
+
+      const input = screen.getByRole('textbox', {
+        name: 'Search series catalog',
+      });
+      fireEvent.change(input, { target: { value: 'Solo' } });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(fetchSeries).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Solo Leveling')).toBeInTheDocument();
+
+      vi.mocked(fetchSeries).mockClear();
+      fireEvent.change(input, { target: { value: 'S' } });
+
+      expect(screen.queryByTestId('search-dropdown')).not.toBeInTheDocument();
+      expect(screen.queryByText('Solo Leveling')).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(fetchSeries).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('search-dropdown')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows dropdown and calls fetchSeries for a 2-character query after 300ms', async () => {
+    vi.useFakeTimers();
+    try {
+      const queryClient = createTestQueryClient();
+      renderWithProviders(<CatalogSearch />, { queryClient });
+
+      const input = screen.getByRole('textbox', {
+        name: 'Search series catalog',
+      });
+      fireEvent.change(input, { target: { value: 'ab' } });
+
+      expect(screen.getByTestId('search-dropdown')).toBeInTheDocument();
+      expect(fetchSeries).not.toHaveBeenCalled();
+
+      await act(async () => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(fetchSeries).toHaveBeenCalledWith({
+        q: 'ab',
+        genre: undefined,
+        limit: 5,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('seriesSearchQueryOptions', () => {
+  it('sets enabled to false below 2 trimmed characters and true at 2 or more', () => {
+    expect(seriesSearchQueryOptions('').enabled).toBe(false);
+    expect(seriesSearchQueryOptions('a').enabled).toBe(false);
+    expect(seriesSearchQueryOptions(' a ').enabled).toBe(false);
+    expect(seriesSearchQueryOptions('ab').enabled).toBe(true);
+    expect(seriesSearchQueryOptions(' a b ').enabled).toBe(true);
+  });
 });
 
 describe('CatalogSearch Chunky UI Design System', () => {

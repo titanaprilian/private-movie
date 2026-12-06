@@ -6,7 +6,7 @@ import { ChunkyInput } from '@/components/ui/chunky-input';
 import { ChunkySkeleton } from '@/components/ui/chunky-skeleton';
 import type { SeriesItem } from '@/modules/videos';
 import { useDebounce } from './useDebounce';
-import { seriesSearchQueryOptions } from './api';
+import { MIN_SEARCH_QUERY_LENGTH, seriesSearchQueryOptions } from './api';
 
 export interface CatalogSearchProps {
   placeholder?: string;
@@ -38,7 +38,7 @@ export function CatalogSearch({
   const seriesList = data?.series ?? [];
   const isDebouncing = query.trim() !== debouncedQuery.trim();
   const isSearching = isDebouncing || (isLoading && seriesList.length === 0);
-  const showDropdown = isOpen && query.trim().length > 0;
+  const showDropdown = isOpen && query.trim().length >= MIN_SEARCH_QUERY_LENGTH;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
