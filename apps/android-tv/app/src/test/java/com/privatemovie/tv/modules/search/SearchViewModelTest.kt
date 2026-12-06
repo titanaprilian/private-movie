@@ -161,4 +161,88 @@ class SearchViewModelTest {
         vm.consumeReturnFocus()
         assertNull(vm.pendingReturnFocus.value)
     }
+
+    @Test
+    fun `one-character query clears results and hasSearched without network call`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        val vm = SearchViewModel(
+            mediaRepository = repoWith { _, _ ->
+                calls++
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("abc")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertTrue(vm.uiState.value.hasSearched)
+
+        vm.onQueryChange("a")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals("a", vm.uiState.value.query)
+        assertTrue(vm.uiState.value.results.isEmpty())
+        assertFalse(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.hasSearched)
+    }
+
+    @Test
+    fun `padded one-character query clears results and hasSearched without network call`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        val vm = SearchViewModel(
+            mediaRepository = repoWith { _, _ ->
+                calls++
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("abc")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertTrue(vm.uiState.value.hasSearched)
+
+        vm.onQueryChange(" a ")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals(" a ", vm.uiState.value.query)
+        assertTrue(vm.uiState.value.results.isEmpty())
+        assertFalse(vm.uiState.value.isLoading)
+        assertFalse(vm.uiState.value.hasSearched)
+    }
+
+    @Test
+    fun `two-character trimmed query triggers search after debounce`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        var lastQuery = ""
+        val vm = SearchViewModel(
+            mediaRepository = repoWith { q, _ ->
+                calls++
+                lastQuery = q
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("ab")
+        assertEquals(0, calls)
+        assertTrue(vm.uiState.value.isLoading)
+
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals("ab", lastQuery)
+        assertFalse(vm.uiState.value.isLoading)
+        assertTrue(vm.uiState.value.hasSearched)
+        assertEquals(listOf("1"), vm.uiState.value.results.map { it.id })
+    }
 }

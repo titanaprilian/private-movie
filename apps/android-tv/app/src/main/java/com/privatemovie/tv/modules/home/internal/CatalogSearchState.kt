@@ -32,7 +32,8 @@ data class CatalogSearchUiState(
  *
  * - [onQueryChange] debounces input by [debounceMs] then invokes
  *   `MediaRepository.searchSeries(query, limit)`.
- * - Blank queries clear suggestions and close the dropdown without a network call.
+ * - Queries with fewer than 2 non-whitespace characters clear suggestions and close the
+ *   dropdown without a network call.
  * - Failures suppress the error (empty suggestions, dropdown closed) so typing
  *   never breaks header navigation.
  * - [dismiss] closes the dropdown while retaining the query and focus target.
@@ -51,7 +52,7 @@ class CatalogSearchViewModel(
 
     fun onQueryChange(query: String) {
         searchJob?.cancel()
-        if (query.isBlank()) {
+        if (query.trim().length < 2) {
             _uiState.value = CatalogSearchUiState(query = query)
             return
         }

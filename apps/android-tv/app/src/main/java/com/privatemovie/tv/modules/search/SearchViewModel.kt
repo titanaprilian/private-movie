@@ -33,7 +33,8 @@ data class SearchUiState(
  *
  * - [onQueryChange] debounces input by [debounceMs] then invokes
  *   `MediaRepository.searchSeries(query, limit)`.
- * - Blank queries clear results without a network call.
+ * - Queries with fewer than 2 non-whitespace characters clear results and reset the searched
+ *   flag without a network call.
  * - Failures suppress the error (empty results) so typing never breaks navigation.
  * - [clear] resets query, results, and searched flag.
  */
@@ -61,7 +62,7 @@ class SearchViewModel(
 
     fun onQueryChange(query: String) {
         searchJob?.cancel()
-        if (query.isBlank()) {
+        if (query.trim().length < 2) {
             _uiState.value = SearchUiState(query = query)
             return
         }

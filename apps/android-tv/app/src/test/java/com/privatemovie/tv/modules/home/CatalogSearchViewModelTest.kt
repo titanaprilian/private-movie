@@ -133,9 +133,95 @@ class CatalogSearchViewModelTest {
             coroutineScope = scope
         )
 
-        vm.onQueryChange("a")
+        vm.onQueryChange("ab")
         scope.advanceTimeBy(400L)
 
         assertEquals(5, vm.uiState.value.suggestions.size)
+    }
+
+    @Test
+    fun `one-character query clears suggestions without network call`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        val vm = CatalogSearchViewModel(
+            mediaRepository = repoWith { _, _ ->
+                calls++
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("abc")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertTrue(vm.uiState.value.isDropdownOpen)
+
+        vm.onQueryChange("a")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals("a", vm.uiState.value.query)
+        assertTrue(vm.uiState.value.suggestions.isEmpty())
+        assertFalse(vm.uiState.value.isDropdownOpen)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `padded one-character query clears suggestions without network call`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        val vm = CatalogSearchViewModel(
+            mediaRepository = repoWith { _, _ ->
+                calls++
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("abc")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertTrue(vm.uiState.value.isDropdownOpen)
+
+        vm.onQueryChange(" a ")
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals(" a ", vm.uiState.value.query)
+        assertTrue(vm.uiState.value.suggestions.isEmpty())
+        assertFalse(vm.uiState.value.isDropdownOpen)
+        assertFalse(vm.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `two-character trimmed query triggers search after debounce`() = runTest {
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val scope = TestScope(dispatcher)
+        var calls = 0
+        var lastQuery = ""
+        val vm = CatalogSearchViewModel(
+            mediaRepository = repoWith { q, _ ->
+                calls++
+                lastQuery = q
+                Result.success(listOf(series("1")))
+            },
+            debounceMs = 300L,
+            coroutineScope = scope
+        )
+
+        vm.onQueryChange("ab")
+        assertEquals(0, calls)
+        scope.advanceTimeBy(400L)
+        assertEquals(1, calls)
+        assertEquals("ab", lastQuery)
+        assertTrue(vm.uiState.value.isDropdownOpen)
+
+        vm.onQueryChange(" ab ")
+        scope.advanceTimeBy(400L)
+        assertEquals(2, calls)
+        assertEquals(" ab ", lastQuery)
+        assertTrue(vm.uiState.value.isDropdownOpen)
     }
 }
