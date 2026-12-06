@@ -36,24 +36,30 @@ export function slugifyGenre(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-export const series = pgTable("series", {
-  id: text("id").primaryKey(),
-  title: text("title").notNull(),
-  description: text("description"),
-  type: text("type").notNull().default("tv"),
-  posterUrl: text("poster_url"),
-  backdropUrl: text("backdrop_url"),
-  logoUrl: text("logo_url"),
-  rating: text("rating"),
-  tmdbId: integer("tmdb_id").unique(),
-  tmdbSyncStatus: text("tmdb_sync_status").notNull().default("PENDING"),
-  isFeatured: boolean("is_featured").notNull().default(false),
-  isOngoingHighlighted: boolean("is_ongoing_highlighted")
-    .notNull()
-    .default(false),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
-});
+export const series = pgTable(
+  "series",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    description: text("description"),
+    type: text("type").notNull().default("tv"),
+    posterUrl: text("poster_url"),
+    backdropUrl: text("backdrop_url"),
+    logoUrl: text("logo_url"),
+    rating: text("rating"),
+    tmdbId: integer("tmdb_id").unique(),
+    tmdbSyncStatus: text("tmdb_sync_status").notNull().default("PENDING"),
+    isFeatured: boolean("is_featured").notNull().default(false),
+    isOngoingHighlighted: boolean("is_ongoing_highlighted")
+      .notNull()
+      .default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    index("series_title_trgm_idx").using("gin", table.title.op("gin_trgm_ops")),
+  ],
+);
 
 export type SeriesRow = typeof series.$inferSelect;
 export type NewSeriesRow = typeof series.$inferInsert;

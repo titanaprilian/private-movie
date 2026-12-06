@@ -239,7 +239,7 @@ describe("GET /series", () => {
     expect(response.status).toBe(200);
   });
 
-  it("queries with ?q=... and returns filtered results matching title or description", async () => {
+  it("queries with ?q=... and returns filtered results matching title only", async () => {
     await insertSeriesRow({
       title: "Attack on Titan",
       description: "Humanity fights against giant humanoids.",
@@ -269,9 +269,8 @@ describe("GET /series", () => {
         meta: { total: number };
       };
     };
-    expect(descBody.data.series).toHaveLength(1);
-    expect(descBody.data.series[0].title).toBe("Death Note");
-    expect(descBody.data.meta.total).toBe(1);
+    expect(descBody.data.series).toHaveLength(0);
+    expect(descBody.data.meta.total).toBe(0);
   });
 
   it("filters series by single genre and multiple genres using AND logic via comma-separated query param", async () => {
