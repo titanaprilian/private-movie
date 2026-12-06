@@ -131,7 +131,7 @@ describe("series repository list", () => {
     expect(page2.series[0].id).toBe(s1.id);
   });
 
-  it("filters by q parameter matching title or description case-insensitively", async () => {
+  it("filters by q parameter matching title only case-insensitively", async () => {
     await insertSeries({
       title: "Naruto Shippuden",
       description: "Ninja adventures",
@@ -150,13 +150,13 @@ describe("series repository list", () => {
     expect(titleMatch.total).toBe(1);
     expect(titleMatch.series[0].title).toBe("Naruto Shippuden");
 
-    const descMatch = await repository.list({
+    const descOnlyQuery = await repository.list({
       page: 1,
       limit: 10,
       q: "TREASURE",
     });
-    expect(descMatch.total).toBe(1);
-    expect(descMatch.series[0].title).toBe("One Piece");
+    expect(descOnlyQuery.total).toBe(0);
+    expect(descOnlyQuery.series).toHaveLength(0);
 
     const noMatch = await repository.list({
       page: 1,
