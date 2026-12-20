@@ -1,7 +1,8 @@
-import { Plus, Search, Star } from 'lucide-react';
+import { LayoutGrid, List, Plus, Search, Star } from 'lucide-react';
 import { AddMediaDialog } from '../dialogs/AddMediaDialog';
 import { EditSeriesDialog } from '../dialogs/EditSeriesDialog';
 import { SeriesCard } from './components/SeriesCard';
+import { SeriesTable } from './components/SeriesTable';
 import { GenreFilter } from './components/GenreFilter';
 import { useSeriesGrid } from './hooks/useSeriesGrid';
 import type { SeriesCardItem } from '../types';
@@ -25,6 +26,8 @@ export function SeriesGrid() {
     activeTab,
     highlightedOnly,
     selectedSlugs,
+    viewMode,
+    pageSize,
     inputValue,
     setInputValue,
     totalPages,
@@ -32,6 +35,8 @@ export function SeriesGrid() {
     handleTabChange,
     handleGenreSelectionChange,
     handleToggleGenre,
+    handleViewModeChange,
+    handlePageSizeChange,
     gridTopRef,
     goToPage,
     seriesList,
@@ -142,7 +147,7 @@ export function SeriesGrid() {
         </div>
       )}
 
-      {/* Toolbar: debounced search, genre filter, result count */}
+      {/* Toolbar: debounced search, genre filter, result count, view switcher */}
       <ChunkyCard className="p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
           <div className="flex items-center gap-2">
@@ -162,25 +167,67 @@ export function SeriesGrid() {
               onSelectionChange={handleGenreSelectionChange}
             />
           </div>
-          {isLoading ? (
-            <ChunkySkeleton
-              data-testid="series-count-skeleton"
-              className="ml-auto h-5 w-20"
-            />
-          ) : (
-            <span
-              className="ml-auto font-extrabold text-[14px] text-[var(--muted)]"
-              aria-live="polite"
+          <div className="ml-auto flex items-center gap-3">
+            {isLoading ? (
+              <ChunkySkeleton
+                data-testid="series-count-skeleton"
+                className="h-5 w-20"
+              />
+            ) : (
+              <span
+                className="font-extrabold text-[14px] text-[var(--muted)]"
+                aria-live="polite"
+              >
+                {meta.total} series
+              </span>
+            )}
+            <div
+              role="group"
+              aria-label="View mode"
+              className="flex items-center gap-1.5"
             >
-              {meta.total} series
-            </span>
-          )}
+              <ChunkyTooltip content="Poster view">
+                <ChunkyChip
+                  type="button"
+                  variant={viewMode === 'grid' ? 'active' : 'default'}
+                  pressed={viewMode === 'grid'}
+                  aria-label="Poster view"
+                  onClick={() => handleViewModeChange('grid')}
+                  className="px-3"
+                >
+                  <LayoutGrid size={16} strokeWidth={2} aria-hidden="true" />
+                </ChunkyChip>
+              </ChunkyTooltip>
+              <ChunkyTooltip content="Table view">
+                <ChunkyChip
+                  type="button"
+                  variant={viewMode === 'table' ? 'active' : 'default'}
+                  pressed={viewMode === 'table'}
+                  aria-label="Table view"
+                  onClick={() => handleViewModeChange('table')}
+                  className="px-3"
+                >
+                  <List size={16} strokeWidth={2} aria-hidden="true" />
+                </ChunkyChip>
+              </ChunkyTooltip>
+            </div>
+          </div>
         </div>
       </ChunkyCard>
 
-      {/* Grid view */}
+      {/* Grid / Table view */}
       <div ref={gridTopRef} className="scroll-mt-20">
-        {isLoading ? (
+        {viewMode === 'table' ? (
+          <SeriesTable
+            items={seriesList}
+            isLoading={isLoading}
+            skeletonCount={pageSize}
+            onToggleFeatured={handleToggleFeatured}
+            onToggleHighlight={handleToggleHighlight}
+            onEdit={handleOpenEdit}
+            onDelete={handleOpenDelete}
+          />
+        ) : isLoading ? (
           <div
             data-testid="series-grid"
             className="grid gap-4"
@@ -231,13 +278,28 @@ export function SeriesGrid() {
       </div>
 
       {/* Pagination Bar */}
-      {!isLoading && meta.total > 0 && (
-        <ChunkyPaginationBar
-          currentPage={currentPage}
-          totalPages={totalPages}
-          onPageChange={goToPage}
-        />
-      )}
+      {!isLoading &&
+        meta.total > 0 &&
+        (viewMode === 'table' ? (
+          <ChunkyPaginationBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={meta.total}
+            pageSize={pageSize}
+            pageSizeOptions={[12, 20, 50, 100]}
+            onPageChange={goToPage}
+            onPageSizeChange={handlePageSizeChange}
+            showFirstLast
+            showPageNumbers
+            showPageJump
+          />
+        ) : (
+          <ChunkyPaginationBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={goToPage}
+          />
+        ))}
 
       {/* Edit Series Dialog */}
       {editingSeries && (

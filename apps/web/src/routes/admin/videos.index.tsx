@@ -7,7 +7,28 @@ export type SeriesListSearch = {
   genre?: string;
   tab?: 'all' | 'featured' | 'ongoing';
   highlighted?: boolean;
+  view?: 'grid' | 'table';
+  limit?: number;
 };
+
+function parseViewParam(value: unknown): 'grid' | 'table' | undefined {
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const normalized = value.trim().toLowerCase();
+  return normalized === 'table' || normalized === 'grid'
+    ? normalized
+    : undefined;
+}
+
+function parseLimitParam(value: unknown): number | undefined {
+  const num =
+    typeof value === 'number' ? value : value ? Number(value) : undefined;
+  if (num === undefined || !Number.isFinite(num) || num <= 0) {
+    return undefined;
+  }
+  return Math.min(Math.max(Math.trunc(num), 1), 100);
+}
 
 export const Route = createFileRoute('/admin/videos/')({
   validateSearch: (search: Record<string, unknown>): SeriesListSearch => {
@@ -40,7 +61,15 @@ export const Route = createFileRoute('/admin/videos/')({
         ? true
         : undefined;
 
-    return { page, q, genre, tab, highlighted };
+    return {
+      page,
+      q,
+      genre,
+      tab,
+      highlighted,
+      view: parseViewParam(search.view),
+      limit: parseLimitParam(search.limit),
+    };
   },
   component: VideosIndexPage,
 });

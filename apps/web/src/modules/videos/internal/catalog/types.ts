@@ -219,12 +219,16 @@ export interface SeriesDetailDialogProps {
   onPlay?: (seriesId: string) => void;
 }
 
+export type SeriesViewMode = 'grid' | 'table';
+
 export type SeriesSearch = {
   page?: number;
   q?: string;
   genre?: string;
   tab?: 'all' | 'featured' | 'ongoing';
   highlighted?: boolean;
+  view?: SeriesViewMode;
+  limit?: number;
 };
 
 export type SeriesListQueryData = {
@@ -362,11 +366,23 @@ export interface SeriesGridQueryParams {
   limit: number;
 }
 
+export interface SeriesTableProps {
+  items: SeriesCardItem[];
+  isLoading?: boolean;
+  skeletonCount?: number;
+  onToggleFeatured: (item: SeriesCardItem, e: React.MouseEvent) => void;
+  onToggleHighlight?: (item: SeriesCardItem, e: React.MouseEvent) => void;
+  onEdit: (item: SeriesCardItem, e?: React.MouseEvent) => void;
+  onDelete: (item: SeriesCardItem, e?: React.MouseEvent) => void;
+}
+
 export interface UseSeriesGridSearchResult {
   currentPage: number;
   activeTab: SeriesGridTab;
   highlightedOnly: boolean;
   selectedSlugs: string[];
+  viewMode: SeriesViewMode;
+  pageSize: number;
   inputValue: string;
   setInputValue: (value: string) => void;
   queryParams: SeriesGridQueryParams;
@@ -377,6 +393,8 @@ export interface UseSeriesGridSearchResult {
   handleTabChange: (nextTab: string) => void;
   handleGenreSelectionChange: (next: string[]) => void;
   handleToggleGenre: (slug: string) => void;
+  handleViewModeChange: (mode: SeriesViewMode) => void;
+  handlePageSizeChange: (nextLimit: number) => void;
   gridTopRef: React.RefObject<HTMLDivElement | null>;
   goToPage: (page: number) => void;
 }
@@ -416,6 +434,6 @@ export interface UseSeriesGridResult extends UseSeriesGridSearchResult {
   deleteMutation: UseSeriesGridMutationsResult['deleteMutation'];
   handleToggleFeatured: UseSeriesGridMutationsResult['handleToggleFeatured'];
   handleToggleHighlight: UseSeriesGridMutationsResult['handleToggleHighlight'];
-  handleOpenEdit: (item: SeriesItem, e: React.MouseEvent) => void;
-  handleOpenDelete: (item: SeriesItem, e: React.MouseEvent) => void;
+  handleOpenEdit: (item: SeriesItem, e?: React.MouseEvent) => void;
+  handleOpenDelete: (item: SeriesItem, e?: React.MouseEvent) => void;
 }
