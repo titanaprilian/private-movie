@@ -184,6 +184,7 @@ export type {
   SeriesWithSeasons,
   SeasonWithEpisodes,
   SeriesWithMetadata,
+  FeaturedSeriesParams,
   HomeFeedHero,
   HomeFeedRow,
   HomeFeedPayload,
