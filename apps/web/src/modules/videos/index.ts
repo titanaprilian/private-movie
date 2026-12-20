@@ -19,6 +19,13 @@ export type {
 export { SeriesDetailView } from './internal/catalog';
 export { AddMediaDialog } from './internal/catalog';
 export {
+  FeaturedHeroSlider,
+  HeroSliderSkeleton,
+  mapHeroToHeroItem,
+  mapSeriesToHeroItem,
+} from './internal/hero';
+export type { FeaturedHeroSliderProps, HeroItem } from './internal/hero';
+export {
   BulkScrapeModal,
   useBulkScrapeSources,
   BulkIngestModal,
