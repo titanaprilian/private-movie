@@ -38,7 +38,7 @@ export function BulkScrapeStepSource({
         <ChunkyInput
           id="bulk-scrape-url"
           type="url"
-          placeholder="https://otakudesu.cloud/anime/example-season"
+          placeholder="https://otakudesu.show/anime/example-season"
           value={sourceUrl}
           onChange={(e) => onSourceUrlChange(e.target.value)}
           disabled={isFetchingPreview}

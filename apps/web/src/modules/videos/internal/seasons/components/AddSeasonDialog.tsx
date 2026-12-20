@@ -160,7 +160,7 @@ export function AddSeasonDialog({
                   type="url"
                   value={scraperUrl}
                   onChange={(e) => handleScraperUrlChange(e.target.value)}
-                  placeholder="https://otakudesu.cloud/anime/... or https://dramula.com/watch/..."
+                  placeholder="https://otakudesu.show/anime/... or https://dramula.com/watch/..."
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">

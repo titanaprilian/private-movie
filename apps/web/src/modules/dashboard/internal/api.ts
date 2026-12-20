@@ -7,8 +7,16 @@ import type {
   AdminDashboardRecentSeries,
   AdminDashboardSchedulerTelemetry,
   AdminDashboardStorageStats,
+  ScraperDomainsConfig,
+  ScraperProvider,
+  TestScraperDomainRequest,
+  TestScraperDomainResult,
   UpdateSchedulerConfigDto,
+  UpdateScraperDomainsDto,
 } from '@repo/contracts';
+import { SCRAPER_PROVIDERS } from '@repo/contracts';
+
+export { SCRAPER_PROVIDERS };
 
 export type {
   AdminDashboardCatalogStats,
@@ -17,7 +25,12 @@ export type {
   AdminDashboardRecentSeries,
   AdminDashboardSchedulerTelemetry,
   AdminDashboardStorageStats,
+  ScraperDomainsConfig,
+  ScraperProvider,
+  TestScraperDomainRequest,
+  TestScraperDomainResult,
   UpdateSchedulerConfigDto,
+  UpdateScraperDomainsDto,
 };
 
 export const SCHEDULER_INTERVAL_PRESETS = [
@@ -136,4 +149,56 @@ export async function updateSchedulerConfig(
   }
 
   return res.data.data as SchedulerConfigResult;
+}
+
+export const SCRAPER_DOMAINS_QUERY_KEY = ['admin-scraper-domains'] as const;
+
+async function fetchScraperDomains(): Promise<ScraperDomainsConfig> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (api.admin as any)['scraper-domains'].get();
+
+  if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
+    throw new Error(
+      extractErrorMessage(res.error, 'Failed to load scraper domains')
+    );
+  }
+
+  return res.data.data as ScraperDomainsConfig;
+}
+
+export function scraperDomainsQueryOptions() {
+  return queryOptions({
+    queryKey: SCRAPER_DOMAINS_QUERY_KEY,
+    queryFn: fetchScraperDomains,
+  });
+}
+
+export async function updateScraperDomains(
+  dto: UpdateScraperDomainsDto
+): Promise<ScraperDomainsConfig> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (api.admin as any)['scraper-domains'].patch(dto);
+
+  if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
+    throw new Error(
+      extractErrorMessage(res.error, 'Failed to update scraper domain')
+    );
+  }
+
+  return res.data.data as ScraperDomainsConfig;
+}
+
+export async function testScraperDomain(
+  request: TestScraperDomainRequest
+): Promise<TestScraperDomainResult> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (api.admin as any)['scraper-domains'].test.post(request);
+
+  if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
+    throw new Error(
+      extractErrorMessage(res.error, 'Failed to test scraper domain')
+    );
+  }
+
+  return res.data.data as TestScraperDomainResult;
 }

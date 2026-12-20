@@ -4,6 +4,7 @@ import { StatsRow } from './components/StatsRow';
 import { DashboardHeader } from './components/DashboardHeader';
 import { DashboardSkeletons } from './components/DashboardSkeletons';
 import { SchedulerPanel } from './components/SchedulerPanel';
+import { ScraperDomainsPanel } from './components/ScraperDomainsPanel';
 import { useDashboard } from './hooks/useDashboard';
 
 export function DashboardView() {
@@ -65,6 +66,8 @@ export function DashboardView() {
           configMutation.mutate({ isEnabled: !(scheduler?.isEnabled === true) })
         }
       />
+
+      <ScraperDomainsPanel />
 
       <section
         aria-labelledby="ongoing-series-heading"
