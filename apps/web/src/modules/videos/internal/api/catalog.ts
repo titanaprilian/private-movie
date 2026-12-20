@@ -5,6 +5,7 @@ import type {
   EpisodesListResponse,
   FetchEpisodesParams,
   FetchSeriesParams,
+  MediaHomeFeedHero,
   RecentEpisodesQuery,
   RecentEpisodesResponseData,
   SeasonDetails,
@@ -58,6 +59,38 @@ export function seriesListQueryOptions(params?: FetchSeriesParams) {
   return queryOptions({
     queryKey: ['series', 'list', params],
     queryFn: () => fetchSeries(params),
+  });
+}
+
+export async function fetchFeaturedSeries(params?: {
+  genre?: string;
+}): Promise<MediaHomeFeedHero[]> {
+  const query = params?.genre ? { genre: params.genre } : {};
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (api.series as any).featured.get({
+    $query: query,
+  });
+
+  if (
+    res.error ||
+    !res.data ||
+    !('data' in res.data) ||
+    !Array.isArray(res.data.data)
+  ) {
+    throw new Error(
+      extractErrorMessage(res.error, 'Failed to fetch featured series')
+    );
+  }
+
+  return res.data.data as MediaHomeFeedHero[];
+}
+
+export function featuredSeriesQueryOptions(genreSlug?: string) {
+  return queryOptions({
+    queryKey: ['series', 'featured', { genre: genreSlug }],
+    queryFn: () =>
+      fetchFeaturedSeries(genreSlug ? { genre: genreSlug } : undefined),
   });
 }
 
