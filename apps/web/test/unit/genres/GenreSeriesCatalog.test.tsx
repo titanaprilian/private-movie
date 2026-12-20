@@ -141,15 +141,26 @@ function renderCatalog(props: GenreSeriesCatalogProps) {
     path: '/watch/$seriesId',
     component: () => <div>watch page</div>,
   });
+  const browseRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/browse',
+    component: () => <GenreSeriesCatalog {...props} />,
+  });
   const genreRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/genres/$slug',
     component: () => <GenreSeriesCatalog {...props} />,
   });
-  const routeTree = rootRoute.addChildren([watchRoute, genreRoute]);
+  const routeTree = rootRoute.addChildren([
+    watchRoute,
+    browseRoute,
+    genreRoute,
+  ]);
   const router = createRouter({
     routeTree,
-    history: createMemoryHistory({ initialEntries: [`/genres/${props.slug}`] }),
+    history: createMemoryHistory({
+      initialEntries: [props.slug ? `/genres/${props.slug}` : '/browse'],
+    }),
   });
   return { ...renderWithProviders(<RouterProvider router={router} />), router };
 }
@@ -487,5 +498,29 @@ describe('GenreSeriesCatalog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Show All Series' }));
     expect(onFilterChange).toHaveBeenCalledWith('all');
+  });
+
+  it('renders cross-genre catalog without hero or genre query param when slug is omitted', async () => {
+    const { requests } = installFetchMock(() =>
+      makePage([makeSeries('s-all')], 1, 20, 1)
+    );
+
+    renderCatalog({
+      filter: 'all',
+      onFilterChange: vi.fn(),
+    });
+
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Browse Catalog',
+    });
+    expect(heading.parentElement).toHaveClass('pt-24');
+    expect(
+      screen.getByText('Browse every series in the catalog.')
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Series s-all')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-slider')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('hero-skeleton')).not.toBeInTheDocument();
+    expect(requests[0]?.genre).toBeNull();
   });
 });
