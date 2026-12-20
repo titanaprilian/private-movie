@@ -229,7 +229,7 @@ describe('ManageSourcesDialog component', () => {
 
     // Input URL
     const urlInput = screen.getByPlaceholderText(
-      /https:\/\/otakudesu\.cloud\/episode/i
+      /https:\/\/otakudesu\.show\/episode/i
     );
     await user.type(urlInput, 'https://otakudesu.cloud/ep1');
 
