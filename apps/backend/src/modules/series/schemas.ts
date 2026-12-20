@@ -46,6 +46,11 @@ export const homeFeedQuerySchema = t.Object({
   sourceTypes: t.Optional(t.Union([t.String(), t.Array(t.String())])),
 });
 
+export const featuredSeriesQuerySchema = t.Object({
+  genre: t.Optional(t.String()),
+  sourceTypes: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+});
+
 export const previewScrapeSeriesBodySchema = t.Object({
   sourceUrl: t.String({ format: "uri" }),
   source: scraperSourceSchema,

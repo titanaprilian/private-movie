@@ -12,6 +12,7 @@ import { parseSourceTypesParam } from "./utils/source-types";
 import type { SeriesRoutesOptions } from "../../schemas";
 import {
   createSeasonBodySchema,
+  featuredSeriesQuerySchema,
   homeFeedQuerySchema,
   reorderEpisodesBodySchema,
   seriesIdParamsSchema,
@@ -85,6 +86,26 @@ export const catalogRoutes = (options: SeriesRoutesOptions) => {
             "Returns curated home feed sections for the series library.",
         },
         query: homeFeedQuerySchema,
+      },
+    )
+    .get(
+      "/series/featured",
+      async ({ query }) => {
+        const sourceTypes = parseSourceTypesParam(query?.sourceTypes);
+        const heroes = await seriesRepository.getFeaturedSeries({
+          genre: query?.genre,
+          sourceTypes,
+        });
+        return successResponse(heroes);
+      },
+      {
+        detail: {
+          tags: ["Series"],
+          summary: "Get featured series",
+          description:
+            "Returns up to 10 featured playable series heroes, optionally filtered by genre slug and source types, with fallback to recently updated playable series.",
+        },
+        query: featuredSeriesQuerySchema,
       },
     )
     .get(
