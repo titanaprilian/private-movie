@@ -3,8 +3,12 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
   episodeBadge,
+  FeaturedHeroSlider,
+  featuredSeriesQueryOptions,
   fetchRecentEpisodes,
   fetchSeries,
+  HeroSliderSkeleton,
+  mapHeroToHeroItem,
   RecentEpisodeCard,
   resolveEpisodeThumbnail,
   SeriesPosterCard,
@@ -192,6 +196,43 @@ function getErrorMessage(isRecent: boolean): string {
     : 'Failed to load series. Please try again.';
 }
 
+function useGenreFeaturedHero(slug: string) {
+  const featuredQuery = useQuery(featuredSeriesQueryOptions(slug));
+  const heroes = (featuredQuery.data ?? []).map(mapHeroToHeroItem);
+  const hasHeroArea =
+    featuredQuery.isPending || (!featuredQuery.isError && heroes.length > 0);
+  return {
+    isPending: featuredQuery.isPending,
+    isError: featuredQuery.isError,
+    heroes,
+    contentClassName: hasHeroArea
+      ? 'flex-1 w-full px-8 md:px-16 py-8'
+      : 'flex-1 w-full px-8 md:px-16 py-8 pt-24',
+  };
+}
+
+function GenreFeaturedHero({
+  slug,
+  isPending,
+  isError,
+  heroes,
+  onPlay,
+}: {
+  slug: string;
+  isPending: boolean;
+  isError: boolean;
+  heroes: ReturnType<typeof mapHeroToHeroItem>[];
+  onPlay: (seriesId: string) => void;
+}) {
+  if (isPending) {
+    return <HeroSliderSkeleton />;
+  }
+  if (isError || heroes.length === 0) {
+    return null;
+  }
+  return <FeaturedHeroSlider key={slug} heroes={heroes} onPlay={onPlay} />;
+}
+
 function getNextPageParam(lastPage: {
   meta: { page: number; limit: number; total: number };
 }) {
@@ -266,6 +307,8 @@ export function GenreSeriesCatalog({
     genres.find((genre) => genre.slug === slug)?.name ??
     formatSlugFallback(slug);
 
+  const featuredHero = useGenreFeaturedHero(slug);
+
   const seriesQuery = useInfiniteQuery({
     queryKey: ['series', 'infinite', { genre: slug, filter }],
     queryFn: ({ pageParam = 1 }) =>
@@ -330,7 +373,16 @@ export function GenreSeriesCatalog({
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <PublicNavbar />
-      <div className="flex-1 w-full px-8 md:px-16 py-8 pt-24">
+      <GenreFeaturedHero
+        slug={slug}
+        isPending={featuredHero.isPending}
+        isError={featuredHero.isError}
+        heroes={featuredHero.heroes}
+        onPlay={(seriesId) =>
+          navigate({ to: '/watch/$seriesId', params: { seriesId } })
+        }
+      />
+      <div className={featuredHero.contentClassName}>
         <h1 className="text-2xl md:text-3xl font-display font-extrabold">
           {genreName}
         </h1>

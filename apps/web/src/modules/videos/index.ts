@@ -57,6 +57,8 @@ export {
   recentEpisodesQueryOptions,
   fetchSeries,
   seriesListQueryOptions,
+  fetchFeaturedSeries,
+  featuredSeriesQueryOptions,
   fetchSeriesDetail,
   seriesDetailQueryOptions,
   updateSeries,

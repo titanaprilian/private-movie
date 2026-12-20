@@ -73,14 +73,41 @@ function makeRecentPage(
 }
 
 const genresPayload = {
-  data: [{ id: 'g-1', name: 'Korean Drama', slug: 'korean-drama' }],
+  data: [
+    { id: 'g-1', name: 'Korean Drama', slug: 'korean-drama' },
+    { id: 'g-2', name: 'Anime', slug: 'anime' },
+  ],
 };
+
+function makeFeaturedHero(id: string, overrides: Record<string, unknown> = {}) {
+  return {
+    id,
+    title: `Featured ${id}`,
+    description: `Synopsis for ${id}`,
+    posterUrl: `https://example.com/poster-${id}.jpg`,
+    backdropUrl: `https://example.com/backdrop-${id}.jpg`,
+    logoUrl: null,
+    type: 'tv',
+    rating: '9.1',
+    seasonsCount: 2,
+    episodesCount: 16,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-02T00:00:00.000Z',
+    genres: [{ id: 'g-1', name: 'Korean Drama', slug: 'korean-drama' }],
+    tags: ['Drama', 'Romance'],
+    ...overrides,
+  };
+}
 
 interface CapturedSeriesRequest {
   genre: string | null;
   filter: string | null;
   page: string | null;
   limit: string | null;
+}
+
+interface CapturedFeaturedRequest {
+  genre: string | null;
 }
 
 interface CapturedRecentRequest {
@@ -93,9 +120,16 @@ function installFetchMock(
   handleSeries: (req: CapturedSeriesRequest) => unknown,
   handleRecent?: (
     req: CapturedRecentRequest
-  ) => { status?: number; body: unknown } | unknown
+  ) => { status?: number; body: unknown } | unknown,
+  handleFeatured?: (
+    req: CapturedFeaturedRequest
+  ) =>
+    | Promise<{ status?: number; body: unknown } | unknown>
+    | { status?: number; body: unknown }
+    | unknown
 ) {
   const requests: CapturedSeriesRequest[] = [];
+  const featuredRequests: CapturedFeaturedRequest[] = [];
   const recentRequests: CapturedRecentRequest[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url =
@@ -145,6 +179,37 @@ function installFetchMock(
       });
     }
 
+    if (url.includes('/api/series/featured')) {
+      const parsed = new URL(url, 'http://localhost');
+      const captured: CapturedFeaturedRequest = {
+        genre: parsed.searchParams.get('genre'),
+      };
+      featuredRequests.push(captured);
+      if (handleFeatured) {
+        const result = await handleFeatured(captured);
+        if (
+          result &&
+          typeof result === 'object' &&
+          'body' in result &&
+          'status' in result
+        ) {
+          const typed = result as { status: number; body: unknown };
+          return new Response(JSON.stringify(typed.body), {
+            status: typed.status,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
     if (url.includes('/api/series')) {
       const parsed = new URL(url, 'http://localhost');
       const captured: CapturedSeriesRequest = {
@@ -162,7 +227,7 @@ function installFetchMock(
 
     return new Response(JSON.stringify({ data: null }), { status: 200 });
   });
-  return { requests, recentRequests };
+  return { requests, featuredRequests, recentRequests };
 }
 
 function buildRouter(initialEntry: string | string[]) {
@@ -522,5 +587,216 @@ describe('Genre catalog route (/genres/$slug)', () => {
       expect(router.state.location.pathname).toBe('/watch/series-99');
       expect(router.state.location.search).toMatchObject({ ep: 'ep-42' });
     });
+  });
+
+  it('renders the shared FeaturedHeroSlider above the genre header and navigates to watch on Play', async () => {
+    const { featuredRequests } = installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      () => ({
+        data: [
+          makeFeaturedHero('hero-1', { title: 'Crash Landing on You' }),
+          makeFeaturedHero('hero-2', { title: 'Goblin' }),
+        ],
+      })
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    const slider = await screen.findByTestId('hero-slider');
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Korean Drama',
+    });
+    expect(
+      slider.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Crash Landing on You'
+    );
+    expect(featuredRequests).toEqual([{ genre: 'korean-drama' }]);
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('hero-play'));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/watch/hero-1');
+    });
+  });
+
+  it('does not refetch or reset the featured hero when switching between All Series and Ongoing tabs', async () => {
+    const { featuredRequests } = installFetchMock(
+      (req) =>
+        req.filter === 'ongoing'
+          ? makePage(
+              [makeSeries('s-ongoing', { title: 'Ongoing Hit' })],
+              1,
+              20,
+              1
+            )
+          : makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      () => ({
+        data: [
+          makeFeaturedHero('hero-1', { title: 'First Hero' }),
+          makeFeaturedHero('hero-2', { title: 'Second Hero' }),
+        ],
+      })
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    await screen.findByTestId('hero-slider');
+    const desktopDots = screen.getByTestId('hero-pagination-desktop');
+    await user.click(
+      within(desktopDots).getByRole('button', { name: 'Go to slide 2' })
+    );
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Second Hero'
+    );
+    expect(featuredRequests).toHaveLength(1);
+
+    await user.click(screen.getByRole('tab', { name: 'Ongoing' }));
+    expect(await screen.findByText('Ongoing Hit')).toBeInTheDocument();
+    expect(featuredRequests).toHaveLength(1);
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Second Hero'
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'All Series' }));
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+    expect(featuredRequests).toHaveLength(1);
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Second Hero'
+    );
+  });
+
+  it('resets hero activeIndex to 0 when navigating to a different genre slug', async () => {
+    const { featuredRequests } = installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      (req) =>
+        req.genre === 'anime'
+          ? {
+              data: [
+                makeFeaturedHero('shared-1', { title: 'Shared Hero One' }),
+                makeFeaturedHero('shared-2', { title: 'Shared Hero Two' }),
+              ],
+            }
+          : {
+              data: [
+                makeFeaturedHero('shared-1', { title: 'Shared Hero One' }),
+                makeFeaturedHero('shared-2', { title: 'Shared Hero Two' }),
+              ],
+            }
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    await screen.findByTestId('hero-slider');
+    const desktopDots = screen.getByTestId('hero-pagination-desktop');
+    await user.click(
+      within(desktopDots).getByRole('button', { name: 'Go to slide 2' })
+    );
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Shared Hero Two'
+    );
+
+    await act(async () => {
+      await router.navigate({
+        to: '/genres/$slug',
+        params: { slug: 'anime' },
+        search: { filter: 'all' },
+      });
+    });
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Anime' })
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(featuredRequests.some((r) => r.genre === 'anime')).toBe(true);
+      expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+        'Shared Hero One'
+      );
+    });
+  });
+
+  it('renders HeroSliderSkeleton while the featured query is pending', async () => {
+    let resolveFeatured: ((value: unknown) => void) | undefined;
+    const featuredPromise = new Promise((resolve) => {
+      resolveFeatured = resolve;
+    });
+
+    installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      () => featuredPromise
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    renderWithProviders(<RouterProvider router={router} />);
+
+    expect(await screen.findByTestId('hero-skeleton')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-slider')).not.toBeInTheDocument();
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+
+    resolveFeatured?.({
+      data: [makeFeaturedHero('hero-1', { title: 'Loaded Hero' })],
+    });
+
+    expect(await screen.findByTestId('hero-slider')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-skeleton')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hero-title-text')).toHaveTextContent(
+      'Loaded Hero'
+    );
+  });
+
+  it('hides the hero cleanly and preserves top spacing when featured returns empty array', async () => {
+    installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      () => ({ data: [] })
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Korean Drama',
+    });
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('hero-skeleton')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('hero-slider')).not.toBeInTheDocument();
+    });
+    expect(heading.parentElement).toHaveClass('pt-24');
+  });
+
+  it('hides the hero cleanly and preserves top spacing when featured request fails', async () => {
+    installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      undefined,
+      () => ({
+        status: 500,
+        body: { error: { message: 'Featured endpoint failed' } },
+      })
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    renderWithProviders(<RouterProvider router={router} />);
+
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Korean Drama',
+    });
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('hero-skeleton')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('hero-slider')).not.toBeInTheDocument();
+    });
+    expect(heading.parentElement).toHaveClass('pt-24');
   });
 });
