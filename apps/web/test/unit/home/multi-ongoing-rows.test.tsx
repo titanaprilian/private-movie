@@ -10,6 +10,33 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...mod,
     useNavigate: () => mockNavigate,
+    Link: ({
+      to,
+      params,
+      search,
+      hash,
+      children,
+      ...rest
+    }: {
+      to: string;
+      params?: Record<string, string>;
+      search?: Record<string, string>;
+      hash?: string;
+      children: React.ReactNode;
+      className?: string;
+    }) => {
+      const path = Object.entries(params ?? {}).reduce(
+        (acc, [key, value]) => acc.replace(`$${key}`, value),
+        to
+      );
+      const query = search ? `?${new URLSearchParams(search).toString()}` : '';
+      const fragment = hash ? `#${hash}` : '';
+      return (
+        <a href={`${path}${query}${fragment}`} {...rest}>
+          {children}
+        </a>
+      );
+    },
   };
 });
 
@@ -250,5 +277,59 @@ describe('CinematicHome multi-ongoing rows', () => {
     // Carousel containers use snap scrolling classes
     const containers = document.querySelectorAll('.snap-x.snap-mandatory');
     expect(containers.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('links row headings to genre catalog or browse routes', async () => {
+    mockFetchWithFeed({
+      ...mockMultiOngoingFeed,
+      rows: [
+        {
+          title: 'Ongoing Animation',
+          genreSlug: 'animation',
+          filter: 'ongoing',
+          items: [seriesItem('a1', 'Solo Leveling')],
+        },
+        {
+          title: 'Animation',
+          genreSlug: 'animation',
+          filter: 'all',
+          items: [seriesItem('a2', 'Your Name')],
+        },
+        { title: 'Ongoing', items: [seriesItem('o1', 'Mixed')] },
+      ],
+      recentlyAddedEpisodes: [
+        {
+          id: 'ep-1',
+          title: 'Ep 1',
+          order: 1,
+          thumbnailUrl: null,
+          season: { id: 's', seasonNumber: 1, title: 'S1' },
+          series: { id: 'x', title: 'X', posterUrl: null, backdropUrl: null },
+        },
+      ],
+    });
+    renderWithProviders(<CinematicHome />);
+
+    const link = async (name: string) =>
+      within(await screen.findByRole('heading', { level: 2, name })).getByRole(
+        'link'
+      );
+
+    expect(await link('Ongoing Animation')).toHaveAttribute(
+      'href',
+      '/genres/animation?filter=ongoing#catalog'
+    );
+    expect(await link('Animation')).toHaveAttribute(
+      'href',
+      '/genres/animation?filter=all#catalog'
+    );
+    expect(await link('Ongoing')).toHaveAttribute(
+      'href',
+      '/browse?filter=ongoing'
+    );
+    expect(await link('Recently Added Episodes')).toHaveAttribute(
+      'href',
+      '/browse?filter=recent'
+    );
   });
 });
