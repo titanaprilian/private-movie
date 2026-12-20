@@ -72,7 +72,12 @@ export async function fetchFeaturedSeries(params?: {
     $query: query,
   });
 
-  if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
+  if (
+    res.error ||
+    !res.data ||
+    !('data' in res.data) ||
+    !Array.isArray(res.data.data)
+  ) {
     throw new Error(
       extractErrorMessage(res.error, 'Failed to fetch featured series')
     );

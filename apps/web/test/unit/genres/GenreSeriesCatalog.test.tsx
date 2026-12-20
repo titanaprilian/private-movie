@@ -74,6 +74,13 @@ function installFetchMock(
         });
       }
 
+      if (url.includes('/api/series/featured')) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       if (url.includes('/api/series')) {
         const parsed = new URL(url, 'http://localhost');
         const captured: CapturedSeriesRequest = {
@@ -360,6 +367,13 @@ describe('GenreSeriesCatalog', () => {
       if (url.includes('/api/genres')) {
         return new Response(JSON.stringify(genresPayload), { status: 200 });
       }
+      if (url.includes('/api/series/featured')) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       if (url.includes('/api/series')) {
         if (shouldFail) {
           return new Response(
@@ -407,6 +421,13 @@ describe('GenreSeriesCatalog', () => {
       if (url.includes('/api/genres')) {
         return new Response(JSON.stringify(genresPayload), { status: 200 });
       }
+      if (url.includes('/api/series/featured')) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
       if (url.includes('/api/series')) {
         const parsed = new URL(url, 'http://localhost');
         if (parsed.searchParams.get('page') === '2') {
