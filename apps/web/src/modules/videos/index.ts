@@ -9,7 +9,11 @@ export { SeriesPosterCard } from './internal/catalog';
 export type { SeriesPosterCardProps } from './internal/catalog';
 export { GenreFilter } from './internal/catalog';
 export type { GenreFilterProps } from './internal/catalog';
-export { RecentEpisodeCard } from './internal/catalog';
+export {
+  RecentEpisodeCard,
+  episodeBadge,
+  resolveEpisodeThumbnail,
+} from './internal/catalog';
 export type { RecentEpisodeCardProps } from './internal/catalog';
 export { SeriesDetailDialog } from './internal/catalog';
 export type {
@@ -49,6 +53,8 @@ export {
   episodeQueryOptions,
   fetchEpisodes,
   episodesQueryOptions,
+  fetchRecentEpisodes,
+  recentEpisodesQueryOptions,
   fetchSeries,
   seriesListQueryOptions,
   fetchSeriesDetail,
@@ -155,4 +161,7 @@ export type {
   AdminPresignUploadRequest,
   AdminPresignUploadResponseData,
   AdminUploadProgressResponseData,
+  MediaRecentEpisodeItem,
+  RecentEpisodesQuery,
+  RecentEpisodesResponseData,
 } from './internal/api';

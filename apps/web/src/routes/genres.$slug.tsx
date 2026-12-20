@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { GenreSeriesCatalog, type GenreCatalogFilter } from '@/modules/genres';
 
 const genreCatalogSearchSchema = z.object({
-  filter: z.enum(['all', 'ongoing']).optional().default('all'),
+  filter: z.enum(['all', 'ongoing', 'recent']).optional().default('all'),
 });
 
 export type GenreCatalogSearch = z.infer<typeof genreCatalogSearchSchema>;

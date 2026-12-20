@@ -5,6 +5,8 @@ import type {
   EpisodesListResponse,
   FetchEpisodesParams,
   FetchSeriesParams,
+  RecentEpisodesQuery,
+  RecentEpisodesResponseData,
   SeasonDetails,
   SeriesDetails,
   SeriesItem,
@@ -87,6 +89,41 @@ export function episodesQueryOptions(params?: FetchEpisodesParams) {
   return queryOptions({
     queryKey: ['episodes', params],
     queryFn: () => fetchEpisodes(params),
+  });
+}
+
+export async function fetchRecentEpisodes(
+  params?: RecentEpisodesQuery
+): Promise<RecentEpisodesResponseData> {
+  const rawQuery = {
+    genre: params?.genre,
+    page: params?.page,
+    limit: params?.limit,
+    sourceTypes: params?.sourceTypes,
+  };
+
+  const query = Object.fromEntries(
+    Object.entries(rawQuery).filter(([, value]) => value !== undefined)
+  );
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const res = await (api.episodes as any).recent.get({
+    $query: query,
+  });
+
+  if (res.error || !res.data || !('data' in res.data) || !res.data.data) {
+    throw new Error(
+      extractErrorMessage(res.error, 'Failed to fetch recent episodes')
+    );
+  }
+
+  return res.data.data as unknown as RecentEpisodesResponseData;
+}
+
+export function recentEpisodesQueryOptions(params?: RecentEpisodesQuery) {
+  return queryOptions({
+    queryKey: ['episodes', 'recent', params],
+    queryFn: () => fetchRecentEpisodes(params),
   });
 }
 

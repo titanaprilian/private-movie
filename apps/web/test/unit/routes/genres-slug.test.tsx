@@ -25,6 +25,35 @@ function makeSeries(id: string, overrides: Record<string, unknown> = {}) {
   };
 }
 
+function makeRecentEpisode(
+  id: string,
+  overrides: Record<string, unknown> = {}
+) {
+  return {
+    id,
+    title: `Episode ${id}`,
+    order: 3,
+    thumbnailUrl: `https://example.com/thumb-${id}.jpg`,
+    airDate: '2026-12-08T00:00:00.000Z',
+    createdAt: '2026-12-08T00:00:00.000Z',
+    season: {
+      id: `season-${id}`,
+      seasonNumber: 1,
+      title: 'Season 1',
+    },
+    series: {
+      id: `series-${id}`,
+      title: `Series for ${id}`,
+      posterUrl: `https://example.com/poster-${id}.jpg`,
+      backdropUrl: `https://example.com/backdrop-${id}.jpg`,
+      type: 'tv',
+      rating: '8.5',
+    },
+    videoSources: [],
+    ...overrides,
+  };
+}
+
 function makePage(
   items: unknown[],
   page: number,
@@ -32,6 +61,15 @@ function makePage(
   total: number
 ) {
   return { data: { series: items, meta: { total, page, limit } } };
+}
+
+function makeRecentPage(
+  items: unknown[],
+  page: number,
+  limit: number,
+  total: number
+) {
+  return { data: { episodes: items, meta: { total, page, limit } } };
 }
 
 const genresPayload = {
@@ -45,10 +83,20 @@ interface CapturedSeriesRequest {
   limit: string | null;
 }
 
+interface CapturedRecentRequest {
+  genre: string | null;
+  page: string | null;
+  limit: string | null;
+}
+
 function installFetchMock(
-  handleSeries: (req: CapturedSeriesRequest) => unknown
+  handleSeries: (req: CapturedSeriesRequest) => unknown,
+  handleRecent?: (
+    req: CapturedRecentRequest
+  ) => { status?: number; body: unknown } | unknown
 ) {
   const requests: CapturedSeriesRequest[] = [];
+  const recentRequests: CapturedRecentRequest[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
     const url =
       typeof input === 'string'
@@ -59,6 +107,39 @@ function installFetchMock(
 
     if (url.includes('/api/genres')) {
       return new Response(JSON.stringify(genresPayload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (url.includes('/api/episodes/recent')) {
+      const parsed = new URL(url, 'http://localhost');
+      const captured: CapturedRecentRequest = {
+        genre: parsed.searchParams.get('genre'),
+        page: parsed.searchParams.get('page'),
+        limit: parsed.searchParams.get('limit'),
+      };
+      recentRequests.push(captured);
+      if (handleRecent) {
+        const result = handleRecent(captured);
+        if (
+          result &&
+          typeof result === 'object' &&
+          'body' in result &&
+          'status' in result
+        ) {
+          const typed = result as { status: number; body: unknown };
+          return new Response(JSON.stringify(typed.body), {
+            status: typed.status,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(makeRecentPage([], 1, 20, 0)), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -81,7 +162,7 @@ function installFetchMock(
 
     return new Response(JSON.stringify({ data: null }), { status: 200 });
   });
-  return { requests };
+  return { requests, recentRequests };
 }
 
 function buildRouter(initialEntry: string | string[]) {
@@ -129,10 +210,13 @@ describe('Genre catalog route (/genres/$slug)', () => {
       'aria-selected',
       'false'
     );
+    expect(screen.getByRole('tab', { name: 'Recently Added' })).toHaveAttribute(
+      'aria-selected',
+      'false'
+    );
     expect(await screen.findByText('Queen of Tears')).toBeInTheDocument();
 
-    // No homepage hero slider, carousels, or recently added episodes section.
-    expect(screen.queryByText('Recently Added')).not.toBeInTheDocument();
+    // No homepage hero slider, carousels, or recently added episodes row.
     expect(screen.queryByText('Top Rated')).not.toBeInTheDocument();
     expect(
       screen.queryByText(/recently added episodes/i)
@@ -239,6 +323,204 @@ describe('Genre catalog route (/genres/$slug)', () => {
     });
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/');
+    });
+  });
+
+  it('switches to Recently Added tab, syncs ?filter=recent, and formats airDate', async () => {
+    const { recentRequests } = installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      () =>
+        makeRecentPage(
+          [
+            makeRecentEpisode('ep-1', {
+              title: 'Pilot Episode',
+              airDate: '2026-12-08T00:00:00.000Z',
+              season: { id: 'se-1', seasonNumber: 2, title: 'Season 2' },
+              order: 5,
+            }),
+            makeRecentEpisode('ep-2', {
+              title: 'No Date Episode',
+              airDate: null,
+              season: { id: 'se-2', seasonNumber: null, title: null },
+              order: 7,
+            }),
+          ],
+          1,
+          20,
+          2
+        )
+    );
+
+    const router = buildRouter('/genres/korean-drama');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    await screen.findByText('Catalog Hit');
+    await user.click(screen.getByRole('tab', { name: 'Recently Added' }));
+
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ filter: 'recent' });
+    });
+
+    expect(await screen.findByText('Pilot Episode')).toBeInTheDocument();
+    expect(screen.getByText('S2 E5')).toBeInTheDocument();
+    expect(screen.getByText('Dec 8, 2026')).toBeInTheDocument();
+    expect(screen.getByText('No Date Episode')).toBeInTheDocument();
+    expect(screen.getByText('EP 7')).toBeInTheDocument();
+    expect(
+      recentRequests.some(
+        (r) => r.genre === 'korean-drama' && r.page === '1' && r.limit === '20'
+      )
+    ).toBe(true);
+  });
+
+  it('loads the next page of recent episodes on infinite scroll and retries failed next page', async () => {
+    let intersectionCallback: IntersectionObserverCallback | null = null;
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          intersectionCallback = callback;
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+
+    let page2Attempts = 0;
+    const { recentRequests } = installFetchMock(
+      () => makePage([], 1, 20, 0),
+      (req) => {
+        if (req.page === '2') {
+          page2Attempts++;
+          if (page2Attempts === 1) {
+            return {
+              status: 500,
+              body: { error: { message: 'Temporary error' } },
+            };
+          }
+          return makeRecentPage(
+            [makeRecentEpisode('ep-21', { title: 'Page 2 Episode' })],
+            2,
+            20,
+            21
+          );
+        }
+        return makeRecentPage(
+          [makeRecentEpisode('ep-1', { title: 'Page 1 Episode' })],
+          1,
+          20,
+          21
+        );
+      }
+    );
+
+    const router = buildRouter('/genres/korean-drama?filter=recent');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    expect(await screen.findByText('Page 1 Episode')).toBeInTheDocument();
+
+    act(() => {
+      intersectionCallback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver
+      );
+    });
+
+    const retryButton = await screen.findByRole('button', { name: 'Retry' });
+    await user.click(retryButton);
+
+    expect(await screen.findByText('Page 2 Episode')).toBeInTheDocument();
+    expect(
+      recentRequests.some(
+        (r) => r.genre === 'korean-drama' && r.page === '2' && r.limit === '20'
+      )
+    ).toBe(true);
+  });
+
+  it('shows empty state on recent tab and resets to All Series', async () => {
+    installFetchMock(
+      () => makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      () => makeRecentPage([], 1, 20, 0)
+    );
+    const router = buildRouter('/genres/korean-drama?filter=recent');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByText(/no recent episodes found/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show All Series' }));
+    await waitFor(() => {
+      expect(router.state.location.search).toMatchObject({ filter: 'all' });
+    });
+    expect(await screen.findByText('Catalog Hit')).toBeInTheDocument();
+  });
+
+  it('shows error state with retry on initial recent episodes failure', async () => {
+    let attempts = 0;
+    installFetchMock(
+      () => makePage([], 1, 20, 0),
+      () => {
+        attempts++;
+        if (attempts === 1) {
+          return {
+            status: 500,
+            body: { error: { message: 'Server exploded' } },
+          };
+        }
+        return makeRecentPage(
+          [makeRecentEpisode('ep-ok', { title: 'Recovered Episode' })],
+          1,
+          20,
+          1
+        );
+      }
+    );
+
+    const router = buildRouter('/genres/korean-drama?filter=recent');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    expect(
+      await screen.findByText(/failed to load recent episodes/i)
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Recovered Episode')).toBeInTheDocument();
+  });
+
+  it('navigates to /watch/$seriesId?ep=<episodeId> when clicking a recent episode card', async () => {
+    installFetchMock(
+      () => makePage([], 1, 20, 0),
+      () =>
+        makeRecentPage(
+          [
+            makeRecentEpisode('ep-42', {
+              title: 'Watch Me',
+              series: {
+                id: 'series-99',
+                title: 'Awesome Show',
+                posterUrl: null,
+                backdropUrl: null,
+                type: 'tv',
+                rating: '9.0',
+              },
+            }),
+          ],
+          1,
+          20,
+          1
+        )
+    );
+
+    const router = buildRouter('/genres/korean-drama?filter=recent');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    const card = await screen.findByTestId('episode-card');
+    await user.click(card);
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/watch/series-99');
+      expect(router.state.location.search).toMatchObject({ ep: 'ep-42' });
     });
   });
 });

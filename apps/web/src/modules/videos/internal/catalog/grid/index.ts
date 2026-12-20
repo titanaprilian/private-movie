@@ -7,3 +7,4 @@ export {
   GenreFilter,
   RecentEpisodeCard,
 } from './components';
+export { episodeBadge, resolveEpisodeThumbnail } from './episodeDisplay';

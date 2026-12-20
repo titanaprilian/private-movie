@@ -6,6 +6,8 @@ export {
   SeriesPosterCard,
   GenreFilter,
   RecentEpisodeCard,
+  episodeBadge,
+  resolveEpisodeThumbnail,
 } from './grid';
 export { AddMediaDialog, useAddMediaStore } from './dialogs';
 export {

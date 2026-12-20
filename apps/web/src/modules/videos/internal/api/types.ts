@@ -38,6 +38,9 @@ import type {
   AdminPresignUploadResponseData,
   AdminUploadProgressResponseData,
   AdminCreateSeasonRequest,
+  MediaRecentEpisodeItem,
+  RecentEpisodesQuery,
+  RecentEpisodesResponseData,
 } from '@repo/contracts';
 import type {
   ArchiveIngestJob,
@@ -118,6 +121,9 @@ export type {
   AdminPresignUploadResponseData,
   AdminUploadProgressResponseData,
   AdminCreateSeasonRequest,
+  MediaRecentEpisodeItem,
+  RecentEpisodesQuery,
+  RecentEpisodesResponseData,
   ArchiveIngestJob,
   ArchiveIngestJobConfirmRequest,
   ArchiveIngestJobCreateRequest,
