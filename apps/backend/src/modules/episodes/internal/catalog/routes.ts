@@ -12,11 +12,32 @@ import {
   episodeIdParamsSchema,
   episodeUuidParamsSchema,
   listEpisodesQuerySchema,
+  recentEpisodesQuerySchema,
   updateEpisodeBodySchema,
   updateVideoSourceBodySchema,
   videoSourceParamsSchema,
   type EpisodeRoutesOptions,
 } from "../../schemas";
+
+function parseSourceTypesParam(input: unknown): string[] | undefined {
+  if (input === undefined || input === null) {
+    return undefined;
+  }
+  const rawList = Array.isArray(input) ? input : [input];
+  const out: string[] = [];
+  for (const item of rawList) {
+    if (typeof item !== "string") {
+      continue;
+    }
+    for (const part of item.split(",")) {
+      const trimmed = part.trim();
+      if (trimmed.length > 0) {
+        out.push(trimmed);
+      }
+    }
+  }
+  return out.length > 0 ? out : undefined;
+}
 
 export const catalogRoutes = (options: EpisodeRoutesOptions) => {
   const storageRegistry =
@@ -59,6 +80,38 @@ export const catalogRoutes = (options: EpisodeRoutesOptions) => {
           summary: "List episodes",
           description:
             "Returns a paginated list of episodes, optionally filtered by seasonId.",
+        },
+      },
+    )
+    .get(
+      "/episodes/recent",
+      async ({ query }) => {
+        const page = query.page ?? 1;
+        const limit = query.limit ?? 20;
+        const genre = query.genre;
+        const sourceTypes = parseSourceTypesParam(query.sourceTypes);
+        const result = await episodeRepo.listRecentEpisodes({
+          page,
+          limit,
+          genre,
+          sourceTypes,
+        });
+        return successResponse({
+          episodes: result.episodes,
+          meta: {
+            total: result.total,
+            page,
+            limit,
+          },
+        });
+      },
+      {
+        query: recentEpisodesQuerySchema,
+        detail: {
+          tags: ["Episodes"],
+          summary: "List recent episodes",
+          description:
+            "Returns a paginated list of playable episodes ordered by air_date DESC NULLS LAST, MAX(video_sources.created_at) DESC, episodes.id DESC, optionally filtered by genre slug and sourceTypes.",
         },
       },
     )

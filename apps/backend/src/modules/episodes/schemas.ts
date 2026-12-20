@@ -31,6 +31,13 @@ export const listEpisodesQuerySchema = t.Object({
   seasonId: t.Optional(t.String()),
 });
 
+export const recentEpisodesQuerySchema = t.Object({
+  genre: t.Optional(t.String()),
+  page: t.Optional(t.Number({ default: 1, minimum: 1 })),
+  limit: t.Optional(t.Number({ default: 20, minimum: 1, maximum: 100 })),
+  sourceTypes: t.Optional(t.Union([t.String(), t.Array(t.String())])),
+});
+
 export const uploadProgressParamsSchema = t.Object({
   sessionId: t.String(),
 });

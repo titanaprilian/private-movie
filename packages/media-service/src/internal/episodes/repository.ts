@@ -1,8 +1,22 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, count, eq, inArray, isNull, max } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  max,
+  sql,
+} from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   episodes,
+  genres,
+  seasons,
+  series,
+  seriesToGenres,
   videoSources,
   type EpisodeRow,
   type VideoSourceRow,
@@ -73,6 +87,41 @@ export interface EpisodeListResult {
   total: number;
 }
 
+export interface RecentEpisodeItem {
+  id: string;
+  title: string;
+  order: number;
+  thumbnailUrl: string | null;
+  duration: number | null;
+  rating: string | null;
+  airDate: string | null;
+  createdAt: string;
+  series: {
+    id: string;
+    title: string;
+    posterUrl: string | null;
+    backdropUrl: string | null;
+  };
+  season: {
+    id: string;
+    seasonNumber: number | null;
+    title: string;
+  };
+  videoSources: VideoSourceRow[];
+}
+
+export interface RecentEpisodesParams {
+  page: number;
+  limit?: number;
+  genre?: string;
+  sourceTypes?: string[];
+}
+
+export interface RecentEpisodesResult {
+  episodes: RecentEpisodeItem[];
+  total: number;
+}
+
 export interface EpisodeRepository {
   upsert(input: EpisodeUpsertInput): Promise<EpisodeRow>;
   findBySeasonIdAndOrder(
@@ -82,6 +131,9 @@ export interface EpisodeRepository {
   findById(id: string): Promise<EpisodeWithVideoSources | null>;
   getMaxOrder(seasonId: string | null): Promise<number>;
   list(params: EpisodeListParams): Promise<EpisodeListResult>;
+  listRecentEpisodes(
+    params: RecentEpisodesParams,
+  ): Promise<RecentEpisodesResult>;
   updateEpisode(
     id: string,
     input: Partial<UpdateEpisodeInput> & { airDate?: Date | null },
@@ -244,6 +296,137 @@ export function createEpisodeRepositoryInternal<
       return {
         episodes: episodesWithSources,
         total: totalRows[0]?.value ?? 0,
+      };
+    },
+
+    async listRecentEpisodes(
+      params: RecentEpisodesParams,
+    ): Promise<RecentEpisodesResult> {
+      const limit = Math.max(
+        1,
+        Math.min(params.limit ?? DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT),
+      );
+      const page = Math.max(1, params.page);
+      const offset = (page - 1) * limit;
+
+      const normalizedTypes = (params.sourceTypes ?? [])
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0);
+      const hasTypeFilter = normalizedTypes.length > 0;
+      const genreSlug = params.genre?.trim() || undefined;
+
+      const conditions = [];
+      if (hasTypeFilter) {
+        conditions.push(inArray(videoSources.type, normalizedTypes));
+      }
+      if (genreSlug) {
+        conditions.push(sql`EXISTS (
+          SELECT 1
+          FROM ${seriesToGenres}
+          INNER JOIN ${genres} ON ${seriesToGenres.genreId} = ${genres.id}
+          WHERE ${seriesToGenres.seriesId} = ${series.id}
+            AND ${genres.slug} = ${genreSlug}
+        )`);
+      }
+
+      const whereClause =
+        conditions.length > 0 ? and(...conditions) : undefined;
+
+      const [rows, totalRows] = await Promise.all([
+        db
+          .select({
+            episode: episodes,
+            season: seasons,
+            serie: series,
+            latestSourceAt: sql<Date>`MAX(${videoSources.createdAt})`,
+          })
+          .from(episodes)
+          .innerJoin(videoSources, eq(videoSources.episodeId, episodes.id))
+          .innerJoin(seasons, eq(episodes.seasonId, seasons.id))
+          .innerJoin(series, eq(seasons.seriesId, series.id))
+          .where(whereClause)
+          .groupBy(episodes.id, seasons.id, series.id)
+          .orderBy(
+            sql`${episodes.airDate} DESC NULLS LAST`,
+            sql`MAX(${videoSources.createdAt}) DESC`,
+            desc(episodes.id),
+          )
+          .limit(limit)
+          .offset(offset),
+        db
+          .select({ value: sql<number>`COUNT(DISTINCT ${episodes.id})::int` })
+          .from(episodes)
+          .innerJoin(videoSources, eq(videoSources.episodeId, episodes.id))
+          .innerJoin(seasons, eq(episodes.seasonId, seasons.id))
+          .innerJoin(series, eq(seasons.seriesId, series.id))
+          .where(whereClause),
+      ]);
+
+      const total = Number(totalRows[0]?.value ?? 0);
+      if (rows.length === 0) {
+        return { episodes: [], total };
+      }
+
+      const episodeIds = rows.map((r) => r.episode.id);
+      const sourceConditions = [inArray(videoSources.episodeId, episodeIds)];
+      if (hasTypeFilter) {
+        sourceConditions.push(inArray(videoSources.type, normalizedTypes));
+      }
+
+      const allSources = await db
+        .select()
+        .from(videoSources)
+        .where(and(...sourceConditions))
+        .orderBy(asc(videoSources.createdAt));
+
+      const normalizedSources = await normalizeVideoSources(allSources, {
+        s3StorageService: options?.s3StorageService,
+        storageProviderRegistry: options?.storageProviderRegistry,
+      });
+
+      const sourcesByEpisode = new Map<string, VideoSourceRow[]>();
+      for (const s of normalizedSources) {
+        const list = sourcesByEpisode.get(s.episodeId) ?? [];
+        list.push(s);
+        sourcesByEpisode.set(s.episodeId, list);
+      }
+
+      const recentEpisodes: RecentEpisodeItem[] = rows.map((row) => ({
+        id: row.episode.id,
+        title: row.episode.title,
+        order: row.episode.order,
+        thumbnailUrl: row.episode.thumbnailUrl,
+        duration: row.episode.duration,
+        rating: row.episode.rating,
+        airDate:
+          row.episode.airDate instanceof Date
+            ? row.episode.airDate.toISOString()
+            : row.episode.airDate
+              ? String(row.episode.airDate)
+              : null,
+        createdAt:
+          row.episode.createdAt instanceof Date
+            ? row.episode.createdAt.toISOString()
+            : String(row.episode.createdAt),
+        series: {
+          id: row.serie.id,
+          title: row.serie.title,
+          posterUrl: row.serie.posterUrl,
+          backdropUrl: row.serie.backdropUrl,
+        },
+        season: {
+          id: row.season.id,
+          seasonNumber: row.season.seasonNumber,
+          title: row.season.title,
+        },
+        videoSources: sortVideoSources(
+          sourcesByEpisode.get(row.episode.id) ?? [],
+        ),
+      }));
+
+      return {
+        episodes: recentEpisodes,
+        total,
       };
     },
 

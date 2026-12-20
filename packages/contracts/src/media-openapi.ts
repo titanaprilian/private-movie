@@ -4,6 +4,7 @@
  * Single source of truth for the client-agnostic backend contract covering:
  * - `GET /api/series/home-feed` (public home feed)
  * - `GET /api/series/{id}` (public series details with episodes)
+ * - `GET /api/episodes/recent` (public paginated recent episodes)
  * - the shared success (`{ data }`) and error (`{ error: { code, message } }`)
  *   envelope shapes.
  *
@@ -18,6 +19,7 @@ export const MVP_MEDIA_OPENAPI_VERSION = "1.0.0";
 export const MVP_MEDIA_PUBLIC_PATHS = [
   "/api/series/home-feed",
   "/api/series/{id}",
+  "/api/episodes/recent",
 ] as const;
 
 export const MVP_MEDIA_OPENAPI = {
@@ -100,6 +102,58 @@ export const MVP_MEDIA_OPENAPI = {
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/ErrorResponse" },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/episodes/recent": {
+      get: {
+        operationId: "getRecentEpisodes",
+        summary: "Get paginated recent episodes",
+        description:
+          "Returns all playable episodes (without per-series deduplication) ordered deterministically by air_date DESC NULLS LAST, MAX(video_sources.created_at) DESC, episodes.id DESC. Optionally filtered by genre slug and sourceTypes.",
+        parameters: [
+          {
+            name: "genre",
+            in: "query",
+            required: false,
+            description: "Optional genre slug to filter episodes by.",
+            schema: { type: "string" },
+          },
+          {
+            name: "page",
+            in: "query",
+            required: false,
+            description: "Page number (1-indexed). Defaults to 1.",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            description: "Page size (1-100). Defaults to 20.",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "sourceTypes",
+            in: "query",
+            required: false,
+            description:
+              "Optional comma-separated or repeated list of video source types to filter by (e.g. `direct,s3`).",
+            schema: { type: "string", examples: ["direct,s3"] },
+          },
+        ],
+        responses: {
+          "200": {
+            description:
+              "Paginated recent episodes wrapped in the shared success envelope.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/RecentEpisodesSuccessResponse",
+                },
               },
             },
           },
@@ -386,6 +440,83 @@ export const MVP_MEDIA_OPENAPI = {
         required: ["data"],
         properties: {
           data: { $ref: "#/components/schemas/SeriesDetails" },
+        },
+      },
+      RecentEpisodeItem: {
+        title: "RecentEpisodeItem",
+        type: "object",
+        required: [
+          "id",
+          "title",
+          "order",
+          "airDate",
+          "createdAt",
+          "series",
+          "season",
+          "videoSources",
+        ],
+        properties: {
+          id: { type: "string" },
+          title: { type: "string" },
+          order: { type: "integer" },
+          thumbnailUrl: { type: ["string", "null"] },
+          duration: { type: ["integer", "null"] },
+          rating: { type: ["string", "null"] },
+          airDate: { type: ["string", "null"], format: "date-time" },
+          createdAt: { type: "string", format: "date-time" },
+          series: {
+            type: "object",
+            required: ["id", "title", "posterUrl", "backdropUrl"],
+            properties: {
+              id: { type: "string" },
+              title: { type: "string" },
+              posterUrl: { type: ["string", "null"] },
+              backdropUrl: { type: ["string", "null"] },
+            },
+          },
+          season: {
+            type: "object",
+            required: ["id", "seasonNumber", "title"],
+            properties: {
+              id: { type: "string" },
+              seasonNumber: { type: ["integer", "null"] },
+              title: { type: "string" },
+            },
+          },
+          videoSources: {
+            type: "array",
+            items: { $ref: "#/components/schemas/VideoSource" },
+          },
+        },
+      },
+      RecentEpisodesMeta: {
+        title: "RecentEpisodesMeta",
+        type: "object",
+        required: ["total", "page", "limit"],
+        properties: {
+          total: { type: "integer", minimum: 0 },
+          page: { type: "integer", minimum: 1 },
+          limit: { type: "integer", minimum: 1 },
+        },
+      },
+      RecentEpisodesData: {
+        title: "RecentEpisodesData",
+        type: "object",
+        required: ["episodes", "meta"],
+        properties: {
+          episodes: {
+            type: "array",
+            items: { $ref: "#/components/schemas/RecentEpisodeItem" },
+          },
+          meta: { $ref: "#/components/schemas/RecentEpisodesMeta" },
+        },
+      },
+      RecentEpisodesSuccessResponse: {
+        title: "RecentEpisodesSuccessResponse",
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/RecentEpisodesData" },
         },
       },
     },
