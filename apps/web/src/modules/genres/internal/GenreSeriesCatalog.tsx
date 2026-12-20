@@ -57,19 +57,29 @@ function formatAirDate(airDate?: string | null): string | undefined {
   return airDateFormatter.format(date);
 }
 
-function getSubtitle(filter: GenreCatalogFilter): string {
-  if (filter === 'ongoing') return 'Currently airing series in this genre.';
-  if (filter === 'recent') return 'Recently added episodes in this genre.';
-  return 'Browse every series in this genre.';
+function getSubtitle(filter: GenreCatalogFilter, hasGenre: boolean): string {
+  if (hasGenre) {
+    if (filter === 'ongoing') return 'Currently airing series in this genre.';
+    if (filter === 'recent') return 'Recently added episodes in this genre.';
+    return 'Browse every series in this genre.';
+  }
+  if (filter === 'ongoing') return 'Currently airing series.';
+  if (filter === 'recent') return 'Recently added episodes.';
+  return 'Browse every series in the catalog.';
 }
 
 function getEmptyMessage(
   filter: GenreCatalogFilter,
-  genreName: string
+  genreName?: string
 ): string {
-  if (filter === 'ongoing') return `No ongoing series found in ${genreName}.`;
-  if (filter === 'recent') return `No recent episodes found in ${genreName}.`;
-  return `No series found in ${genreName}.`;
+  if (genreName) {
+    if (filter === 'ongoing') return `No ongoing series found in ${genreName}.`;
+    if (filter === 'recent') return `No recent episodes found in ${genreName}.`;
+    return `No series found in ${genreName}.`;
+  }
+  if (filter === 'ongoing') return 'No ongoing series found.';
+  if (filter === 'recent') return 'No recent episodes found.';
+  return 'No series found.';
 }
 
 function CatalogGridSkeleton({
@@ -196,14 +206,21 @@ function getErrorMessage(isRecent: boolean): string {
     : 'Failed to load series. Please try again.';
 }
 
-function useGenreFeaturedHero(slug: string) {
-  const featuredQuery = useQuery(featuredSeriesQueryOptions(slug));
-  const heroes = (featuredQuery.data ?? []).map(mapHeroToHeroItem);
+function useGenreFeaturedHero(slug?: string) {
+  const hasGenre = Boolean(slug);
+  const featuredQuery = useQuery({
+    ...featuredSeriesQueryOptions(slug),
+    enabled: hasGenre,
+  });
+  const heroes = hasGenre
+    ? (featuredQuery.data ?? []).map(mapHeroToHeroItem)
+    : [];
   const hasHeroArea =
-    featuredQuery.isPending || (!featuredQuery.isError && heroes.length > 0);
+    hasGenre &&
+    (featuredQuery.isPending || (!featuredQuery.isError && heroes.length > 0));
   return {
-    isPending: featuredQuery.isPending,
-    isError: featuredQuery.isError,
+    isPending: hasGenre && featuredQuery.isPending,
+    isError: hasGenre && featuredQuery.isError,
     heroes,
     contentClassName: hasHeroArea
       ? 'flex-1 w-full px-8 md:px-16 py-8'
@@ -248,7 +265,7 @@ function useCatalogInfiniteScroll({
   hasNextPage,
   isFetchingNextPage,
 }: {
-  slug: string;
+  slug?: string;
   filter: GenreCatalogFilter;
   fetchNextPage: () => Promise<{ isError: boolean }>;
   hasNextPage: boolean;
@@ -324,25 +341,20 @@ function useTabTransitionSkeleton(
   return isPending || (isTabRefetching && isFetching && !isFetchingNextPage);
 }
 
-export function GenreSeriesCatalog({
-  slug,
-  filter,
-  onFilterChange,
-}: GenreSeriesCatalogProps) {
-  const navigate = useNavigate();
+function useCatalogQueries(
+  slug: string | undefined,
+  filter: GenreCatalogFilter
+) {
   const isRecentTab = filter === 'recent';
-  const { data: genres = [] } = useQuery(genresQueryOptions());
-  const genreName =
-    genres.find((genre) => genre.slug === slug)?.name ??
-    formatSlugFallback(slug);
-
-  const featuredHero = useGenreFeaturedHero(slug);
+  const genreParam = slug ? { genre: slug } : {};
 
   const seriesQuery = useInfiniteQuery({
-    queryKey: ['series', 'infinite', { genre: slug, filter }],
+    queryKey: slug
+      ? ['series', 'infinite', { genre: slug, filter }]
+      : ['series', 'infinite', { filter }],
     queryFn: ({ pageParam = 1 }) =>
       fetchSeries({
-        genre: slug,
+        ...genreParam,
         filter: filter === 'ongoing' ? 'ongoing' : 'all',
         page: pageParam,
         limit: GENRE_CATALOG_PAGE_LIMIT,
@@ -353,10 +365,12 @@ export function GenreSeriesCatalog({
   });
 
   const recentQuery = useInfiniteQuery({
-    queryKey: ['episodes', 'recent', 'infinite', { genre: slug }],
+    queryKey: slug
+      ? ['episodes', 'recent', 'infinite', { genre: slug }]
+      : ['episodes', 'recent', 'infinite'],
     queryFn: ({ pageParam = 1 }) =>
       fetchRecentEpisodes({
-        genre: slug,
+        ...genreParam,
         page: pageParam,
         limit: GENRE_CATALOG_PAGE_LIMIT,
       }),
@@ -364,32 +378,6 @@ export function GenreSeriesCatalog({
     getNextPageParam,
     enabled: isRecentTab,
   });
-
-  const activeQuery = isRecentTab ? recentQuery : seriesQuery;
-  const {
-    isPending,
-    isFetching,
-    isError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = activeQuery;
-
-  const showSkeleton = useTabTransitionSkeleton(`${slug}:${filter}`, {
-    isPending,
-    isFetching,
-    isFetchingNextPage,
-  });
-
-  const { sentinelRef, isNextPageError, handleFetchNextPage } =
-    useCatalogInfiniteScroll({
-      slug,
-      filter,
-      fetchNextPage,
-      hasNextPage,
-      isFetchingNextPage,
-    });
 
   const seriesPages = seriesQuery.data?.pages ?? [];
   const seriesItems = seriesPages.flatMap(
@@ -406,24 +394,92 @@ export function GenreSeriesCatalog({
     ? recentItems.length > 0
     : seriesItems.length > 0;
 
+  return {
+    isRecentTab,
+    activeQuery: isRecentTab ? recentQuery : seriesQuery,
+    seriesItems,
+    recentItems,
+    total,
+    hasLoadedPages,
+  };
+}
+
+export function GenreSeriesCatalog({
+  slug,
+  filter,
+  onFilterChange,
+}: GenreSeriesCatalogProps) {
+  const navigate = useNavigate();
+  const hasGenre = Boolean(slug);
+  const { data: genres = [] } = useQuery({
+    ...genresQueryOptions(),
+    enabled: hasGenre,
+  });
+  const genreName = slug
+    ? (genres.find((genre) => genre.slug === slug)?.name ??
+      formatSlugFallback(slug))
+    : undefined;
+  const heading = genreName ?? 'Browse Catalog';
+
+  const featuredHero = useGenreFeaturedHero(slug);
+
+  const {
+    isRecentTab,
+    activeQuery,
+    seriesItems,
+    recentItems,
+    total,
+    hasLoadedPages,
+  } = useCatalogQueries(slug, filter);
+
+  const {
+    isPending,
+    isFetching,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = activeQuery;
+
+  const showSkeleton = useTabTransitionSkeleton(
+    `${slug ?? 'browse'}:${filter}`,
+    {
+      isPending,
+      isFetching,
+      isFetchingNextPage,
+    }
+  );
+
+  const { sentinelRef, isNextPageError, handleFetchNextPage } =
+    useCatalogInfiniteScroll({
+      slug,
+      filter,
+      fetchNextPage,
+      hasNextPage,
+      isFetchingNextPage,
+    });
+
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <PublicNavbar />
-      <GenreFeaturedHero
-        slug={slug}
-        isPending={featuredHero.isPending}
-        isError={featuredHero.isError}
-        heroes={featuredHero.heroes}
-        onPlay={(seriesId) =>
-          navigate({ to: '/watch/$seriesId', params: { seriesId } })
-        }
-      />
+      {slug && (
+        <GenreFeaturedHero
+          slug={slug}
+          isPending={featuredHero.isPending}
+          isError={featuredHero.isError}
+          heroes={featuredHero.heroes}
+          onPlay={(seriesId) =>
+            navigate({ to: '/watch/$seriesId', params: { seriesId } })
+          }
+        />
+      )}
       <div className={featuredHero.contentClassName}>
         <h1 className="text-2xl md:text-3xl font-display font-extrabold">
-          {genreName}
+          {heading}
         </h1>
         <p className="mt-1 text-sm font-sans font-semibold text-[var(--muted)]">
-          {getSubtitle(filter)}
+          {getSubtitle(filter, hasGenre)}
         </p>
 
         <ChunkyTabs

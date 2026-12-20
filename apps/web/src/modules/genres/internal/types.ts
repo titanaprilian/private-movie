@@ -6,7 +6,7 @@ export type GenreCatalogFilter = 'all' | 'ongoing' | 'recent';
 export const GENRE_CATALOG_PAGE_LIMIT = 20;
 
 export interface GenreSeriesCatalogProps {
-  slug: string;
+  slug?: string;
   filter: GenreCatalogFilter;
   onFilterChange: (filter: GenreCatalogFilter) => void;
 }
