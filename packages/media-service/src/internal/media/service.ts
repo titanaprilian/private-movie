@@ -4,6 +4,7 @@ import { seasons, series, type SeriesRow } from "@repo/db";
 import {
   MediaScraper,
   EpisodeParseError,
+  deriveAjaxUrl,
   extractDirectVideoSources,
   parseEpisodeOrder,
   parseScrapedDate,
@@ -289,6 +290,7 @@ export function createMediaServiceInternal<
         const resolved = await resolveMirrors({
           payloads: mirrorPayloads,
           fetchFn: fetchHtml,
+          ajaxUrl: deriveAjaxUrl(input.sourceUrl),
           nonceAction: ajaxActions.nonceAction,
           mirrorAction: ajaxActions.mirrorAction,
         });

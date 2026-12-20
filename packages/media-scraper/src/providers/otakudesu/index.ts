@@ -16,7 +16,7 @@ import {
   type ParsedAjaxActions,
   type ParsedMirrorPayload,
 } from "./parse";
-import { resolveMirrors } from "./resolve";
+import { deriveAjaxUrl, resolveMirrors } from "./resolve";
 
 export * from "./parse";
 export * from "./resolve";
@@ -213,6 +213,7 @@ export class OtakudesuProvider implements MediaProvider {
       const resolved = await resolveMirrors({
         payloads: mirrorPayloads,
         fetchFn,
+        ajaxUrl: deriveAjaxUrl(url),
         nonceAction: ajaxActions.nonceAction,
         mirrorAction: ajaxActions.mirrorAction,
       });

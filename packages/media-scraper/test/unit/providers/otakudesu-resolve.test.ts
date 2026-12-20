@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_OTAKUDESU_BASE_URL,
   MirrorResolveError,
+  deriveAjaxUrl,
   resolveMirrors,
   type FetchFn,
   type ResolvedMirror,
@@ -173,6 +175,50 @@ describe("resolveMirrors", () => {
       });
 
       expect(mirrors).toEqual([]);
+    });
+  });
+
+  describe("ajaxUrl derivation and fallback", () => {
+    it("defaults fallback base URL to https://otakudesu.show", async () => {
+      const postedUrls: string[] = [];
+      const trackingFetch: FetchFn = {
+        async get() {
+          throw new Error("not used");
+        },
+        async post(url, body) {
+          postedUrls.push(url);
+          const params = new URLSearchParams(body);
+          if (params.get("action") === NONCE_ACTION) {
+            return JSON.stringify({ data: "fake-nonce" });
+          }
+          const html =
+            '<div id="pembed"><iframe src="https://player.example.com/embed/1"></iframe></div>';
+          return JSON.stringify({ data: Buffer.from(html).toString("base64") });
+        },
+      };
+
+      expect(DEFAULT_OTAKUDESU_BASE_URL).toBe("https://otakudesu.show");
+
+      await resolveMirrors({
+        payloads: [{ id: 1, i: 0, q: "720p", label: "odstream" }],
+        fetchFn: trackingFetch,
+        nonceAction: NONCE_ACTION,
+        mirrorAction: MIRROR_ACTION,
+      });
+
+      expect(postedUrls).toEqual([
+        "https://otakudesu.show/wp-admin/admin-ajax.php",
+        "https://otakudesu.show/wp-admin/admin-ajax.php",
+      ]);
+    });
+
+    it("derives admin-ajax.php URL from any episode URL origin", () => {
+      expect(
+        deriveAjaxUrl("https://otakudesu.show/episode/example-ep-1/"),
+      ).toBe("https://otakudesu.show/wp-admin/admin-ajax.php");
+      expect(
+        deriveAjaxUrl("https://custom-mirror.example.org:8443/ep/123?foo=bar"),
+      ).toBe("https://custom-mirror.example.org:8443/wp-admin/admin-ajax.php");
     });
   });
 });
