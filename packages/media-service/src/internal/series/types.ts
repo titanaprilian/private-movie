@@ -161,6 +161,11 @@ export interface HomeFeedPayload {
   recentlyAddedEpisodes: RecentlyAddedEpisode[];
 }
 
+export interface FeaturedSeriesParams {
+  genre?: string;
+  sourceTypes?: string[];
+}
+
 export interface SeriesRepository {
   upsert(input: SeriesUpsertInput): Promise<SeriesRow>;
   findById(id: string): Promise<SeriesRow | null>;
@@ -176,4 +181,5 @@ export interface SeriesRepository {
   ): Promise<SeriesWithSeasons>;
   deleteSeries(id: string): Promise<SeriesRow>;
   getHomeFeed(sourceTypes?: string[]): Promise<HomeFeedPayload>;
+  getFeaturedSeries(params?: FeaturedSeriesParams): Promise<HomeFeedHero[]>;
 }

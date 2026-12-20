@@ -18,6 +18,7 @@ export const MVP_MEDIA_OPENAPI_VERSION = "1.0.0";
 
 export const MVP_MEDIA_PUBLIC_PATHS = [
   "/api/series/home-feed",
+  "/api/series/featured",
   "/api/series/{id}",
   "/api/episodes/recent",
 ] as const;
@@ -54,6 +55,44 @@ export const MVP_MEDIA_OPENAPI = {
               "application/json": {
                 schema: {
                   $ref: "#/components/schemas/HomeFeedSuccessResponse",
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    "/api/series/featured": {
+      get: {
+        operationId: "getFeaturedSeries",
+        summary: "Get featured playable series heroes",
+        description:
+          "Returns up to 10 featured playable series heroes enriched with genres, season/episode counts, and tags. Optionally filtered by genre slug and video source types. Falls back to up to 10 most recently updated playable series in that scope when none are featured.",
+        parameters: [
+          {
+            name: "genre",
+            in: "query",
+            required: false,
+            description: "Optional genre slug to restrict hero selection to.",
+            schema: { type: "string", examples: ["korean-drama"] },
+          },
+          {
+            name: "sourceTypes",
+            in: "query",
+            required: false,
+            description:
+              "Optional comma-separated list of video source types to filter by (e.g. `direct,s3`). When omitted, all series with video sources are returned.",
+            schema: { type: "string", examples: ["direct,s3"] },
+          },
+        ],
+        responses: {
+          "200": {
+            description:
+              "Featured hero series list wrapped in the shared success envelope.",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/FeaturedSeriesSuccessResponse",
                 },
               },
             },
@@ -304,6 +343,17 @@ export const MVP_MEDIA_OPENAPI = {
         required: ["data"],
         properties: {
           data: { $ref: "#/components/schemas/HomeFeed" },
+        },
+      },
+      FeaturedSeriesSuccessResponse: {
+        title: "FeaturedSeriesSuccessResponse",
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "array",
+            items: { $ref: "#/components/schemas/HomeFeedHero" },
+          },
         },
       },
       VideoSource: {

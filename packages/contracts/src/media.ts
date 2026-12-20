@@ -183,6 +183,14 @@ export type MediaSourceCheckRequest = {
 export type MediaSourceCheckResponse =
   MediaSuccessEnvelope<MediaSourceCheckResult>;
 
+export type MediaFeaturedSeriesQuery = {
+  genre?: string;
+  sourceTypes?: string | string[];
+};
+
 export type MediaHomeFeedResponse = MediaSuccessEnvelope<MediaHomeFeed>;
+export type MediaFeaturedSeriesResponse = MediaSuccessEnvelope<
+  MediaHomeFeedHero[]
+>;
 export type MediaSeriesDetailsResponse =
   MediaSuccessEnvelope<MediaSeriesDetails>;

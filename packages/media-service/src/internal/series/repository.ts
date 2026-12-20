@@ -2,6 +2,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import {
   fetchRecentlyAddedEpisodes,
   fetchOngoingRow,
+  getFeaturedSeries,
   getHomeFeed,
 } from "./feed";
 import { upsert, updateSeries, deleteSeries } from "./mutations";
@@ -30,5 +31,6 @@ export function createSeriesRepositoryInternal<
     updateSeries: (id, input) => updateSeries(db, id, input),
     deleteSeries: (id) => deleteSeries(db, id),
     getHomeFeed: (sourceTypes) => getHomeFeed(db, sourceTypes, options),
+    getFeaturedSeries: (params) => getFeaturedSeries(db, params),
   };
 }
