@@ -73,15 +73,15 @@ export function useSeriesGrid(): UseSeriesGridResult {
     setDeletingSeries,
   });
 
-  const handleOpenEdit = (item: SeriesItem, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleOpenEdit = (item: SeriesItem, e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     setEditingSeries(item);
   };
 
-  const handleOpenDelete = (item: SeriesItem, e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
+  const handleOpenDelete = (item: SeriesItem, e?: React.MouseEvent) => {
+    e?.preventDefault();
+    e?.stopPropagation();
     setDeletingSeries(item);
   };
 

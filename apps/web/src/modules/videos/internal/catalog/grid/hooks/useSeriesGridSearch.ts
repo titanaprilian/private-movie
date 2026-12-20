@@ -5,10 +5,55 @@ import type {
   SeriesGridQueryParams,
   SeriesGridTab,
   SeriesSearch,
+  SeriesViewMode,
   UseSeriesGridSearchResult,
 } from '../../types';
 
 const SERIES_GRID_SEARCH_DEBOUNCE_MS = 250;
+const SERIES_VIEW_STORAGE_KEY = 'admin_videos_view_mode';
+const SERIES_TABLE_DEFAULT_LIMIT = 20;
+
+function readStoredViewMode(): SeriesViewMode {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return 'grid';
+    }
+    return window.localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'table'
+      ? 'table'
+      : 'grid';
+  } catch {
+    return 'grid';
+  }
+}
+
+function writeStoredViewMode(mode: SeriesViewMode): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(SERIES_VIEW_STORAGE_KEY, mode);
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
+
+function toViewMode(search: SeriesSearch): SeriesViewMode {
+  if (search.view === 'table' || search.view === 'grid') {
+    return search.view;
+  }
+  return readStoredViewMode();
+}
+
+function toPageSize(search: SeriesSearch, viewMode: SeriesViewMode): number {
+  if (
+    typeof search.limit === 'number' &&
+    Number.isInteger(search.limit) &&
+    search.limit >= 1 &&
+    search.limit <= 100
+  ) {
+    return search.limit;
+  }
+  return viewMode === 'table' ? SERIES_TABLE_DEFAULT_LIMIT : SERIES_PAGE_LIMIT;
+}
 
 function toCurrentPage(search: SeriesSearch): number {
   return Number.isInteger(search.page) && (search.page as number) > 0
@@ -18,7 +63,8 @@ function toCurrentPage(search: SeriesSearch): number {
 
 function buildSeriesGridQueryParams(
   search: SeriesSearch,
-  currentPage: number
+  currentPage: number,
+  pageSize: number
 ): SeriesGridQueryParams {
   return {
     page: currentPage,
@@ -26,7 +72,7 @@ function buildSeriesGridQueryParams(
     genre: search.genre,
     tab: search.tab,
     highlighted: search.highlighted,
-    limit: SERIES_PAGE_LIMIT,
+    limit: pageSize,
   };
 }
 
@@ -39,20 +85,56 @@ function toSelectedSlugs(search: SeriesSearch): string[] {
     : [];
 }
 
+function findScrollContainer(element: HTMLElement | null): HTMLElement | null {
+  if (!element) {
+    return null;
+  }
+  let parent = element.parentElement;
+  while (parent) {
+    const overflowY = window.getComputedStyle(parent).overflowY;
+    const isScrollable =
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      parent.scrollHeight >= parent.clientHeight;
+    if (isScrollable || parent.tagName === 'MAIN') {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+}
+
+function scrollCatalogToTop(element: HTMLElement | null): void {
+  const container = findScrollContainer(element);
+  if (container && typeof container.scrollTo === 'function') {
+    container.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  if (element?.scrollIntoView) {
+    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
 /**
  * Manages TanStack Router search params, debounced text search, tab changes,
- * genre selection, page clamping, and pagination navigation for SeriesGrid.
+ * genre selection, view mode, page size, page clamping, and pagination
+ * navigation for SeriesGrid.
  */
 export function useSeriesGridSearch(): UseSeriesGridSearchResult {
   const search = useSearch({ from: '/admin/videos/' }) as SeriesSearch;
   const navigate = useNavigate({ from: '/admin/videos/' });
 
   const currentPage = toCurrentPage(search);
+  const viewMode = toViewMode(search);
+  const pageSize = toPageSize(search, viewMode);
   const activeTab: SeriesGridTab =
     search.tab === 'featured' || search.tab === 'ongoing' ? search.tab : 'all';
   const highlightedOnly = search.highlighted === true;
   const selectedSlugs = toSelectedSlugs(search);
-  const queryParams = buildSeriesGridQueryParams(search, currentPage);
+  const queryParams = buildSeriesGridQueryParams(search, currentPage, pageSize);
 
   const searchQ = search.q ?? '';
   const [inputValue, setInputValue] = useState(searchQ);
@@ -60,7 +142,7 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
 
   const [pageBounds, setPageBounds] = useState({
     total: 0,
-    limit: SERIES_PAGE_LIMIT,
+    limit: pageSize,
   });
   const syncPageBounds = (total: number, limit: number) => {
     setPageBounds((prev) =>
@@ -68,7 +150,7 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
     );
   };
 
-  const limit = pageBounds.limit || SERIES_PAGE_LIMIT;
+  const limit = pageBounds.limit || pageSize;
   const totalPages = Math.max(1, Math.ceil(pageBounds.total / limit));
 
   const handleToggleHighlightedOnly = () => {
@@ -107,6 +189,31 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
       ? selectedSlugs.filter((s) => s !== slug)
       : [...selectedSlugs, slug];
     handleGenreSelectionChange(next);
+  };
+
+  const handleViewModeChange = (nextMode: SeriesViewMode) => {
+    writeStoredViewMode(nextMode);
+    navigate({
+      search: (old: Record<string, unknown>) => ({
+        ...old,
+        view: nextMode === 'table' ? 'table' : undefined,
+        page: 1,
+      }),
+    });
+  };
+
+  const handlePageSizeChange = (nextLimit: number) => {
+    const clamped =
+      Number.isFinite(nextLimit) && nextLimit > 0
+        ? Math.min(Math.max(Math.trunc(nextLimit), 1), 100)
+        : pageSize;
+    navigate({
+      search: (old: Record<string, unknown>) => ({
+        ...old,
+        limit: clamped,
+        page: 1,
+      }),
+    });
   };
 
   useEffect(() => {
@@ -157,11 +264,9 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
   const goToPage = (page: number) => {
     navigate({
       search: (old: Record<string, unknown>) => ({ ...old, page }),
+      resetScroll: false,
     });
-    gridTopRef.current?.scrollIntoView?.({
-      behavior: 'smooth',
-      block: 'start',
-    });
+    scrollCatalogToTop(gridTopRef.current);
   };
 
   return {
@@ -169,6 +274,8 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
     activeTab,
     highlightedOnly,
     selectedSlugs,
+    viewMode,
+    pageSize,
     inputValue,
     setInputValue,
     queryParams,
@@ -178,6 +285,8 @@ export function useSeriesGridSearch(): UseSeriesGridSearchResult {
     handleTabChange,
     handleGenreSelectionChange,
     handleToggleGenre,
+    handleViewModeChange,
+    handlePageSizeChange,
     gridTopRef,
     goToPage,
   };

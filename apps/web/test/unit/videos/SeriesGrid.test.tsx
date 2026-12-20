@@ -48,11 +48,15 @@ let mockSearchState: {
   q?: string;
   genre?: string;
   tab?: 'all' | 'featured' | 'ongoing';
+  view?: 'grid' | 'table';
+  limit?: number;
 } = {
   page: 1,
   q: undefined,
   genre: undefined,
   tab: undefined,
+  view: undefined,
+  limit: undefined,
 };
 
 vi.mock('@tanstack/react-router', () => ({
@@ -157,6 +161,8 @@ function renderSeriesGrid(
     q?: string;
     genre?: string;
     tab?: 'all' | 'featured' | 'ongoing';
+    view?: 'grid' | 'table';
+    limit?: number;
   } = {
     page: 1,
     q: undefined,
@@ -174,9 +180,11 @@ function renderSeriesGrid(
       staleTime: Infinity,
     },
   });
+  const { view: _view, limit: explicitLimit, ...restSearch } = searchState;
+  const effectiveLimit =
+    explicitLimit ?? (_view === 'table' ? 20 : SERIES_PAGE_LIMIT);
   queryClient.setQueryData(
-    seriesListQueryOptions({ ...searchState, limit: SERIES_PAGE_LIMIT })
-      .queryKey,
+    seriesListQueryOptions({ ...restSearch, limit: effectiveLimit }).queryKey,
     customResponse as SeriesListResponse
   );
   queryClient.setQueryData(genresQueryOptions().queryKey, genresList);
@@ -185,6 +193,7 @@ function renderSeriesGrid(
 
 describe('SeriesGrid component', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     // The embedded AddMediaDialog is a Radix modal: if a previous test leaves
     // the scrape-worker store open, the modal aria-hides the grid content.
     useScrapeWorkerStore.getState().reset();
@@ -320,6 +329,7 @@ describe('SeriesGrid component', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       search: expect.any(Function),
+      resetScroll: false,
     });
     const searchFn = mockNavigate.mock.calls[0][0].search;
     expect(searchFn({ page: 3 })).toEqual({ page: 2 });
@@ -1129,6 +1139,190 @@ describe('SeriesGrid loading state', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
 
+    fetchSpy.mockRestore();
+  });
+});
+
+describe('SeriesGrid table view and view switcher', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    useScrapeWorkerStore.getState().reset();
+    useScrapeWorkerStore.setState({ isOpen: false });
+  });
+
+  it('toggles between Poster view and Table view and persists ?view=table', async () => {
+    const { user } = renderSeriesGrid();
+
+    const posterBtn = screen.getByRole('button', { name: 'Poster view' });
+    const tableBtn = screen.getByRole('button', { name: 'Table view' });
+    expect(posterBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(tableBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(tableBtn);
+    expect(window.localStorage.getItem('admin_videos_view_mode')).toBe('table');
+    expect(mockNavigate).toHaveBeenCalledWith({
+      search: expect.any(Function),
+    });
+    const searchFn = mockNavigate.mock.calls[0][0].search;
+    expect(searchFn({ page: 2 })).toEqual({ page: 1, view: 'table' });
+  });
+
+  it('renders Chunky Card-Row SeriesTable without raw <table> and shows data-integrity indicators', () => {
+    const tableResponse = {
+      series: [
+        {
+          id: 'series-incomplete',
+          title: 'Incomplete Show',
+          type: 'tv',
+          source: 'otakudesu',
+          sourceUrl: 'https://otakudesu.cloud/anime/incomplete',
+          posterUrl: null,
+          tmdbId: null,
+          tmdbSyncStatus: null,
+          genres: [],
+          seasons: [],
+          isFeatured: false,
+          isOngoingHighlighted: false,
+          updatedAt: '2025-02-01T00:00:00.000Z',
+          createdAt: '2025-01-01T00:00:00.000Z',
+        },
+        {
+          id: 'series-complete',
+          title: 'Linked Movie',
+          type: 'movie',
+          source: 'tmdb',
+          sourceUrl: 'https://www.themoviedb.org/movie/42',
+          posterUrl: 'https://example.com/linked.jpg',
+          tmdbId: 42,
+          tmdbSyncStatus: 'synced',
+          genres: [
+            { id: 'g-1', name: 'Action', slug: 'action' },
+            { id: 'g-2', name: 'Drama', slug: 'drama' },
+          ],
+          seasons: [{ id: 's-1', title: 'Season 1', status: 'ongoing' }],
+          isFeatured: true,
+          isOngoingHighlighted: true,
+          updatedAt: '2025-03-15T00:00:00.000Z',
+          createdAt: '2025-01-01T00:00:00.000Z',
+        },
+      ],
+      meta: { total: 45, page: 1, limit: 20 },
+    };
+
+    const { container } = renderSeriesGrid(tableResponse, {
+      page: 1,
+      view: 'table',
+    });
+
+    expect(container.querySelector('table')).toBeNull();
+    expect(screen.getByTestId('series-table')).toBeInTheDocument();
+    expect(screen.getAllByTestId('series-table-row')).toHaveLength(2);
+
+    // Incomplete row indicators
+    expect(screen.getByText('Incomplete Show')).toBeInTheDocument();
+    expect(
+      screen.getByTestId('series-table-missing-poster')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Unlinked')).toBeInTheDocument();
+    expect(screen.getByText('No genres')).toBeInTheDocument();
+    expect(screen.getByText('0 seasons')).toBeInTheDocument();
+
+    // Complete row indicators
+    const completeRow = screen.getAllByTestId('series-table-row')[1];
+    const completeWithin = within(completeRow);
+    expect(completeWithin.getByText('Linked Movie')).toBeInTheDocument();
+    expect(completeWithin.getByText('Movie')).toBeInTheDocument();
+    expect(completeWithin.getByText('#42')).toBeInTheDocument();
+    expect(completeWithin.getByText('synced')).toBeInTheDocument();
+    expect(completeWithin.getByText('Action')).toBeInTheDocument();
+    expect(completeWithin.getByText('Drama')).toBeInTheDocument();
+    expect(completeWithin.getByText('1 season')).toBeInTheDocument();
+    expect(completeWithin.getByText('Ongoing')).toBeInTheDocument();
+
+    // Full table pagination controls
+    expect(screen.getByText('Showing 1–20 of 45')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Rows per page' })
+    ).toHaveTextContent('20');
+    expect(
+      screen.getByRole('button', { name: 'First page' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Last page' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Page 1' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    expect(screen.getByLabelText('Go to page')).toBeInTheDocument();
+  });
+
+  it('opens ChunkyActionMenu with Details, Edit, and Delete and invokes Edit dialog', async () => {
+    const { user } = renderSeriesGrid(
+      {
+        series: mockSeriesResponse.series,
+        meta: { total: 2, page: 1, limit: 20 },
+      },
+      { page: 1, view: 'table' }
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Actions for Solo Leveling' })
+    );
+
+    expect(
+      await screen.findByRole('menuitem', { name: 'View Details' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('menuitem', { name: 'Delete' })
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+
+    expect(
+      screen.getByRole('heading', { name: 'Edit Series' })
+    ).toBeInTheDocument();
+  });
+
+  it('reuses Featured and Highlight star toggles in table view', async () => {
+    const { user } = renderSeriesGrid(
+      {
+        series: mockSeriesResponse.series,
+        meta: { total: 2, page: 1, limit: 20 },
+      },
+      { page: 1, view: 'table' }
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Mark Solo Leveling as featured' })
+    );
+    expect(updateSeries).toHaveBeenCalledWith('series-1', { isFeatured: true });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Highlight Solo Leveling' })
+    );
+    expect(updateSeries).toHaveBeenCalledWith('series-1', {
+      isOngoingHighlighted: true,
+    });
+  });
+
+  it('shows table skeleton rows while loading in table view', () => {
+    mockSearchState = { page: 1, view: 'table' };
+    mockNavigate.mockReset();
+    const queryClient = createTestQueryClient();
+    queryClient.setDefaultOptions({
+      queries: { retry: false, staleTime: Infinity },
+    });
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockReturnValue(new Promise<Response>(() => {}));
+
+    const { unmount } = renderWithProviders(<SeriesGrid />, { queryClient });
+
+    expect(screen.getByTestId('series-table')).toBeInTheDocument();
+    expect(screen.getAllByTestId('series-table-skeleton')).toHaveLength(20);
+
+    unmount();
     fetchSpy.mockRestore();
   });
 });

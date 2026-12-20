@@ -30,6 +30,7 @@ describe('useSeriesGridSearch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useRealTimers();
+    window.localStorage.clear();
   });
 
   it('derives currentPage, defaulting invalid pages to 1', () => {
@@ -199,11 +200,117 @@ describe('useSeriesGridSearch', () => {
     act(() => {
       result.current.goToPage(2);
     });
+    expect(mockNavigate).toHaveBeenCalledWith({
+      search: expect.any(Function),
+      resetScroll: false,
+    });
     const searchFn = mockNavigate.mock.calls[0][0].search;
     expect(searchFn({ page: 3 })).toEqual({ page: 2 });
     expect(scrollIntoViewMock).toHaveBeenCalledWith({
       behavior: 'smooth',
       block: 'start',
+    });
+  });
+
+  it('goToPage smoothly scrolls the nearest <main> ancestor to top when present', () => {
+    const main = document.createElement('main');
+    main.style.overflowY = 'auto';
+    const div = document.createElement('div');
+    main.appendChild(div);
+    document.body.appendChild(main);
+
+    const scrollToMock = vi.fn();
+    main.scrollTo = scrollToMock;
+
+    const { result } = setup({ page: 3 });
+    Object.defineProperty(result.current.gridTopRef, 'current', {
+      value: div,
+      writable: true,
+    });
+
+    act(() => {
+      result.current.goToPage(2);
+    });
+
+    expect(mockNavigate).toHaveBeenCalledWith({
+      search: expect.any(Function),
+      resetScroll: false,
+    });
+    expect(scrollToMock).toHaveBeenCalledWith({
+      top: 0,
+      behavior: 'smooth',
+    });
+
+    document.body.removeChild(main);
+  });
+
+  it('resolves viewMode from URL ?view=, falls back to localStorage, and defaults to grid', () => {
+    const { result: rDefault } = setup({ page: 1 });
+    expect(rDefault.current.viewMode).toBe('grid');
+    expect(rDefault.current.pageSize).toBe(SERIES_PAGE_LIMIT);
+    expect('view' in rDefault.current.queryParams).toBe(false);
+
+    window.localStorage.setItem('admin_videos_view_mode', 'table');
+    const { result: rStored } = setup({ page: 1 });
+    expect(rStored.current.viewMode).toBe('table');
+    expect(rStored.current.pageSize).toBe(20);
+    expect('view' in rStored.current.queryParams).toBe(false);
+
+    const { result: rUrlGrid } = setup({ page: 1, view: 'grid' });
+    expect(rUrlGrid.current.viewMode).toBe('grid');
+    expect(rUrlGrid.current.pageSize).toBe(SERIES_PAGE_LIMIT);
+  });
+
+  it('handleViewModeChange persists to localStorage, omits ?view for grid, and resets page to 1', () => {
+    const { result } = setup({ page: 3 });
+
+    act(() => {
+      result.current.handleViewModeChange('table');
+    });
+    expect(window.localStorage.getItem('admin_videos_view_mode')).toBe('table');
+    let searchFn = mockNavigate.mock.calls[0][0].search;
+    expect(searchFn({ page: 3, q: 'solo' })).toEqual({
+      page: 1,
+      q: 'solo',
+      view: 'table',
+    });
+
+    mockNavigate.mockReset();
+    act(() => {
+      result.current.handleViewModeChange('grid');
+    });
+    expect(window.localStorage.getItem('admin_videos_view_mode')).toBe('grid');
+    searchFn = mockNavigate.mock.calls[0][0].search;
+    expect(searchFn({ page: 2, view: 'table' })).toEqual({
+      page: 1,
+      view: undefined,
+    });
+  });
+
+  it('uses URL ?limit= when valid and resets page to 1 on handlePageSizeChange', () => {
+    const { result } = setup({ page: 4, view: 'table', limit: 50 });
+    expect(result.current.pageSize).toBe(50);
+    expect(result.current.queryParams.limit).toBe(50);
+
+    act(() => {
+      result.current.handlePageSizeChange(100);
+    });
+    let searchFn = mockNavigate.mock.calls[0][0].search;
+    expect(searchFn({ page: 4, view: 'table', limit: 50 })).toEqual({
+      page: 1,
+      view: 'table',
+      limit: 100,
+    });
+
+    mockNavigate.mockReset();
+    act(() => {
+      result.current.handlePageSizeChange(250);
+    });
+    searchFn = mockNavigate.mock.calls[0][0].search;
+    expect(searchFn({ page: 2, view: 'table' })).toEqual({
+      page: 1,
+      view: 'table',
+      limit: 100,
     });
   });
 });
