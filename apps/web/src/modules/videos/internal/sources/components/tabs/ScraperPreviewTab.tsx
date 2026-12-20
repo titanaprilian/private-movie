@@ -27,7 +27,7 @@ import {
 const PROVIDER_META: Record<string, { label: string; placeholder: string }> = {
   otakudesu: {
     label: 'Otakudesu',
-    placeholder: 'https://otakudesu.cloud/episode/...',
+    placeholder: 'https://otakudesu.show/episode/...',
   },
   dramula: { label: 'Dramula', placeholder: 'https://dramula.com/watch/...' },
 };
