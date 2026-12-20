@@ -35,6 +35,16 @@ const updateSchedulerConfigBody = t.Object({
   isEnabled: t.Optional(t.Boolean()),
 });
 
+const updateScraperDomainsBody = t.Object({
+  otakudesu: t.Optional(t.String()),
+  dramula: t.Optional(t.String()),
+});
+
+const testScraperDomainBody = t.Object({
+  provider: t.Optional(t.Union([t.Literal("otakudesu"), t.Literal("dramula")])),
+  baseUrl: t.String(),
+});
+
 export const getDashboardRouteSchema = {
   detail: {
     tags: ["Dashboard & Scheduler"],
@@ -60,5 +70,34 @@ export const updateSchedulerConfigRouteSchema = {
     summary: "Update scheduler config",
     description:
       "Updates the ongoing-season scheduler interval and enabled state.",
+  },
+};
+
+export const getScraperDomainsRouteSchema = {
+  detail: {
+    tags: ["Dashboard & Scheduler"],
+    summary: "Get scraper provider domains",
+    description:
+      "Returns the configured or default base origin URL for each scraper provider.",
+  },
+};
+
+export const updateScraperDomainsRouteSchema = {
+  body: updateScraperDomainsBody,
+  detail: {
+    tags: ["Dashboard & Scheduler"],
+    summary: "Update scraper provider domains",
+    description:
+      "Validates and persists updated bare http/https origins for scraper providers.",
+  },
+};
+
+export const testScraperDomainRouteSchema = {
+  body: testScraperDomainBody,
+  detail: {
+    tags: ["Dashboard & Scheduler"],
+    summary: "Test scraper domain connectivity",
+    description:
+      "Performs a lightweight GET request against the candidate base origin with a 10s timeout without mutating saved configuration.",
   },
 };

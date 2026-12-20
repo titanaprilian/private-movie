@@ -64,7 +64,7 @@ describe("ongoing scrape auto-creation for early episode releases", () => {
       }),
       parseEpisode: vi.fn(),
       resolveVideoSources: vi.fn().mockImplementation((url: string) => {
-        if (url === "https://otakudesu.cloud/episode/ep-19") {
+        if (url === "https://otakudesu.show/episode/ep-19") {
           return Promise.resolve([
             {
               type: "embed",

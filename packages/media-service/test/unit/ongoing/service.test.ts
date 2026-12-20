@@ -742,4 +742,132 @@ describe("createOngoingScraperService (unit boundaries)", () => {
       order: 15,
     });
   });
+
+  it("rewrites stored season scraperUrl and discovered episode URLs to active provider domain without mutating scraperUrl", async () => {
+    const seasonRow: SeasonRow = {
+      id: "s-rewrite",
+      seriesId: "series-1",
+      title: "Season 1",
+      description: null,
+      posterUrl: null,
+      seasonNumber: 1,
+      status: "ongoing",
+      scraperUrl: "https://otakudesu.blog/anime/frieren-sub-indo/",
+      source: "otakudesu",
+      episodeOffset: 0,
+      lastScrapedAt: null,
+      lastScrapeError: null,
+      tmdbSyncStatus: "PENDING",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const seriesRow: SeriesRow = {
+      id: "series-1",
+      title: "Frieren",
+      description: null,
+      posterUrl: null,
+      backdropUrl: null,
+      logoUrl: null,
+      rating: null,
+      type: "tv",
+      tmdbId: null,
+      tmdbSyncStatus: "PENDING",
+      isFeatured: false,
+      isOngoingHighlighted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const ep1 = {
+      id: "ep-1",
+      seasonId: "s-rewrite",
+      title: "Episode 1",
+      order: 1,
+      description: null,
+      duration: null,
+      thumbnailUrl: null,
+      rating: null,
+      airDate: null,
+      tmdbSeasonNumber: null,
+      tmdbEpisodeNumber: null,
+      isUnassigned: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      videoSources: [],
+    };
+
+    const updateSeason = vi.fn().mockResolvedValue(seasonRow);
+    const parseSeries = vi.fn().mockResolvedValue({
+      title: "Frieren",
+      episodes: [
+        {
+          title: "Frieren Episode 1 Sub Indo",
+          url: "https://otakudesu.blog/episode/frieren-ep-1-sub-indo/",
+          date: "10 Mei 2026",
+        },
+      ],
+    });
+    const resolveVideoSources = vi.fn().mockResolvedValue([
+      {
+        type: "embed",
+        url: "https://stream.example/embed/1",
+        label: "StreamSB",
+        quality: "720p",
+      },
+    ]);
+    const getProviderForUrl = vi.fn().mockReturnValue({
+      name: "otakudesu",
+      parseSeries,
+      resolveVideoSources,
+    });
+
+    const service = createOngoingScraperService(dummyDb, {
+      seasonsRepository: {
+        findById: vi.fn().mockResolvedValue(seasonRow),
+        updateSeason,
+      } as unknown as SeasonsRepository,
+      seriesRepository: {
+        findById: vi.fn().mockResolvedValue(seriesRow),
+        findByIdWithEpisodes: vi.fn().mockResolvedValue({
+          ...seriesRow,
+          seasons: [{ ...seasonRow, episodes: [ep1] }],
+          episodes: [ep1],
+        }),
+      } as unknown as SeriesRepository,
+      episodeRepository: {
+        upsert: vi.fn(),
+        updateEpisode: vi.fn().mockResolvedValue(ep1),
+      } as unknown as EpisodeRepository,
+      videoSourceRepository: {
+        upsert: vi.fn().mockResolvedValue({}),
+      } as unknown as VideoSourceRepository,
+      mediaScraper: {
+        getProviderForUrl,
+      } as unknown as typeof MediaScraper,
+      fetchHtml: { get: vi.fn(), post: vi.fn() },
+      scraperDomains: {
+        otakudesu: "https://otakudesu.show",
+      },
+    });
+
+    const result = await service.syncAndScrapeOngoingSeason("s-rewrite");
+
+    expect(result.success).toBe(true);
+    expect(getProviderForUrl).toHaveBeenCalledWith(
+      "https://otakudesu.show/anime/frieren-sub-indo/",
+      "otakudesu",
+    );
+    expect(parseSeries).toHaveBeenCalledWith(
+      "https://otakudesu.show/anime/frieren-sub-indo/",
+      expect.anything(),
+    );
+    expect(resolveVideoSources).toHaveBeenCalledWith(
+      "https://otakudesu.show/episode/frieren-ep-1-sub-indo/",
+      expect.anything(),
+      undefined,
+      undefined,
+    );
+    for (const call of updateSeason.mock.calls) {
+      expect(call[1]).not.toHaveProperty("scraperUrl");
+    }
+  });
 });

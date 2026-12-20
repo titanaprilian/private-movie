@@ -26,6 +26,12 @@ import {
 import { parseBulkScrapedEpisodeNumber } from "../bulk/episode-number";
 import { SeriesFetchError } from "../media/service";
 import type { TmdbSyncInput } from "../tmdb/service";
+import {
+  isScraperDomainProviderKey,
+  loadScraperDomains,
+  rewriteUrlOrigin,
+  type ScraperDomainsConfig,
+} from "../scraper-domains/domain-config";
 
 export interface OngoingScrapeResult {
   seasonId: string;
@@ -60,6 +66,7 @@ export interface OngoingScraperServiceDependencies {
   ongoingScraper?: Pick<OngoingScraperService, "syncAndScrapeOngoingSeason">;
   fetchHtml?: ScraperFetchFn;
   browserFn?: BrowserFn;
+  scraperDomains?: Partial<ScraperDomainsConfig>;
 }
 
 export interface OngoingScraperService {
@@ -167,17 +174,31 @@ export function createOngoingScraperService<
           }
         }
 
+        const configuredDomains = await loadScraperDomains(db);
+        const activeDomains: ScraperDomainsConfig = {
+          ...configuredDomains,
+          ...deps?.scraperDomains,
+        };
+        const providerKey = targetSeason.source.trim().toLowerCase();
+        const activeBaseUrl = isScraperDomainProviderKey(providerKey)
+          ? activeDomains[providerKey]
+          : null;
+        const effectiveSeasonUrl = activeBaseUrl
+          ? rewriteUrlOrigin(targetSeason.scraperUrl, activeBaseUrl)
+          : targetSeason.scraperUrl;
+
         const provider = mediaScraper.getProviderForUrl(
-          targetSeason.scraperUrl,
+          effectiveSeasonUrl,
+          targetSeason.source,
         );
         if (!provider) {
           throw new SeriesFetchError(
-            `No provider found for ${targetSeason.scraperUrl}`,
+            `No provider found for ${effectiveSeasonUrl}`,
           );
         }
 
         const parsedSeries = await provider.parseSeries(
-          targetSeason.scraperUrl,
+          effectiveSeasonUrl,
           fetchHtml,
         );
 
@@ -232,8 +253,12 @@ export function createOngoingScraperService<
             continue;
           }
 
+          const effectiveEpisodeUrl = activeBaseUrl
+            ? rewriteUrlOrigin(scrapedEp.url, activeBaseUrl)
+            : scrapedEp.url;
+
           const rawSources = await provider.resolveVideoSources(
-            scrapedEp.url,
+            effectiveEpisodeUrl,
             fetchHtml,
             undefined,
             browserFn,

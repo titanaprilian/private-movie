@@ -154,6 +154,27 @@ export type {
   BatchOngoingScrapeResult,
 } from "./internal/ongoing/service";
 export {
+  SCRAPER_DOMAIN_PROVIDER_KEYS,
+  SCRAPER_DOMAIN_SYSTEM_KEYS,
+  SCRAPER_DOMAIN_TEST_TIMEOUT_MS,
+  DEFAULT_SCRAPER_DOMAINS,
+  InvalidScraperDomainError,
+  isScraperDomainProviderKey,
+  normalizeScraperOrigin,
+  rewriteUrlOrigin,
+  validateScraperDomainsInput,
+  loadScraperDomains,
+  saveScraperDomains,
+  testScraperDomainConnectivity,
+} from "./internal/scraper-domains/domain-config";
+export type {
+  ScraperDomainProviderKey,
+  ScraperDomainsConfig,
+  ScraperDomainUpdateInput,
+  ScraperDomainTestResult,
+  ScraperDomainsDb,
+} from "./internal/scraper-domains/domain-config";
+export {
   defaultFetchFn,
   EpisodeFetchError,
   SeriesFetchError,
