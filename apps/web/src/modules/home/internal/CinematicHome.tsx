@@ -41,6 +41,8 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
       .map((r, idx) => ({
         id: `row-${idx}-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         title: r.title,
+        genreSlug: r.genreSlug,
+        filter: r.filter,
         items: r.items.map(mapSeriesToHeroItem),
       })) ?? [];
 

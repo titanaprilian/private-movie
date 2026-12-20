@@ -3,6 +3,21 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest';
 import { CinematicHome } from '@/modules/home';
 import { setAccessToken } from '@/lib/api';
 
+vi.mock('@tanstack/react-router', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@tanstack/react-router')>();
+  return {
+    ...actual,
+    Link: ({
+      children,
+      className,
+    }: {
+      children: React.ReactNode;
+      className?: string;
+    }) => <a className={className}>{children}</a>,
+  };
+});
+
 const mockSingleHero = {
   hero: {
     id: 'hero-aot',

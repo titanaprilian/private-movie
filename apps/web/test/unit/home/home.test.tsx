@@ -12,6 +12,39 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   return {
     ...actual,
     useNavigate: () => mockNavigate,
+    Link: ({
+      to,
+      params,
+      search,
+      hash,
+      children,
+      ...rest
+    }: {
+      to: string;
+      params?: Record<string, string>;
+      search?: Record<string, string>;
+      hash?: string;
+      children: React.ReactNode;
+      className?: string;
+    }) => {
+      let href = to;
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          href = href.replace(`$${k}`, v);
+        }
+      }
+      if (search) {
+        href += `?${new URLSearchParams(search).toString()}`;
+      }
+      if (hash) {
+        href += `#${hash}`;
+      }
+      return (
+        <a href={href} {...rest}>
+          {children}
+        </a>
+      );
+    },
   };
 });
 

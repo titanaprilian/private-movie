@@ -4,6 +4,7 @@ import { ChunkyButton } from '@/components/ui/chunky-button';
 import { SeriesPosterCard } from '@/modules/videos';
 import { useDragScroll } from '../hooks/useDragScroll';
 import type { CarouselRowData } from '../types';
+import { RowHeadingLink, type RowHeadingTarget } from './RowHeadingLink';
 
 export function HomeCarouselRow({
   row,
@@ -32,12 +33,13 @@ export function HomeCarouselRow({
     }
   };
 
+  const headingTarget: RowHeadingTarget = row.genreSlug
+    ? { kind: 'genre', slug: row.genreSlug, filter: row.filter ?? 'all' }
+    : { kind: 'browse', filter: 'ongoing' };
+
   return (
     <div className="relative group/row my-6">
-      <h2 className="font-display text-xl md:text-2xl font-bold mb-3 text-[var(--ink)] flex items-center gap-2 px-8 md:px-16">
-        <span>{row.title}</span>
-        <ChevronRight className="w-5 h-5 text-[var(--muted)] opacity-0 group-hover/row:opacity-100 transition-opacity" />
-      </h2>
+      <RowHeadingLink target={headingTarget}>{row.title}</RowHeadingLink>
 
       <div className="relative px-8 md:px-16">
         {/* Left Scroll Button */}

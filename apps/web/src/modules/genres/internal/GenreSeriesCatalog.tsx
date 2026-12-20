@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import {
   episodeBadge,
   FeaturedHeroSlider,
@@ -404,6 +404,18 @@ function useCatalogQueries(
   };
 }
 
+const CATALOG_ANCHOR_ID = 'catalog';
+
+function useScrollToCatalogAnchor(isHeroPending: boolean) {
+  const hash = useLocation({ select: (location) => location.hash });
+  useEffect(() => {
+    if (hash !== CATALOG_ANCHOR_ID || isHeroPending) return;
+    document
+      .getElementById(CATALOG_ANCHOR_ID)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [hash, isHeroPending]);
+}
+
 export function GenreSeriesCatalog({
   slug,
   filter,
@@ -422,6 +434,7 @@ export function GenreSeriesCatalog({
   const heading = genreName ?? 'Browse Catalog';
 
   const featuredHero = useGenreFeaturedHero(slug);
+  useScrollToCatalogAnchor(Boolean(slug) && featuredHero.isPending);
 
   const {
     isRecentTab,
@@ -474,7 +487,10 @@ export function GenreSeriesCatalog({
           }
         />
       )}
-      <div className={featuredHero.contentClassName}>
+      <div
+        id={CATALOG_ANCHOR_ID}
+        className={`scroll-mt-20 ${featuredHero.contentClassName}`}
+      >
         <h1 className="text-2xl md:text-3xl font-display font-extrabold">
           {heading}
         </h1>

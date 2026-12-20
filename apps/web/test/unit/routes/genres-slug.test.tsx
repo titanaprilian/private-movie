@@ -1027,4 +1027,30 @@ describe('Genre catalog route (/genres/$slug)', () => {
       );
     });
   });
+
+  it('smooth-scrolls to the catalog anchor only when arriving with #catalog', async () => {
+    installFetchMock(() =>
+      makePage([makeSeries('s-1', { title: 'Queen of Tears' })], 1, 20, 1)
+    );
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    const withHash = buildRouter('/genres/korean-drama?filter=all#catalog');
+    const first = renderWithProviders(<RouterProvider router={withHash} />);
+    await screen.findByText('Queen of Tears');
+    await waitFor(() =>
+      expect(scrollSpy).toHaveBeenCalledWith({
+        behavior: 'smooth',
+        block: 'start',
+      })
+    );
+    expect(scrollSpy.mock.contexts[0]).toHaveProperty('id', 'catalog');
+    first.unmount();
+
+    scrollSpy.mockClear();
+    const noHash = buildRouter('/genres/korean-drama');
+    renderWithProviders(<RouterProvider router={noHash} />);
+    await screen.findByText('Queen of Tears');
+    expect(scrollSpy).not.toHaveBeenCalled();
+  });
 });

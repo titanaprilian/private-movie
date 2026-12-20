@@ -8,6 +8,7 @@ import {
 } from '@/modules/videos';
 import { useDragScroll } from '../hooks/useDragScroll';
 import type { MediaRecentlyAddedEpisode } from '../api';
+import { RowHeadingLink } from './RowHeadingLink';
 
 export function RecentlyAddedEpisodesRow({
   episodes,
@@ -30,10 +31,9 @@ export function RecentlyAddedEpisodesRow({
 
   return (
     <div className="relative group/row my-6">
-      <h2 className="font-display text-xl md:text-2xl font-bold mb-3 text-[var(--ink)] flex items-center gap-2 px-8 md:px-16">
-        <span>Recently Added Episodes</span>
-        <ChevronRight className="w-5 h-5 text-[var(--muted)] opacity-0 group-hover/row:opacity-100 transition-opacity" />
-      </h2>
+      <RowHeadingLink target={{ kind: 'browse', filter: 'recent' }}>
+        Recently Added Episodes
+      </RowHeadingLink>
 
       <div className="relative px-8 md:px-16">
         {/* Left Scroll Button */}
