@@ -1,21 +1,22 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useInputMode } from '@/hooks/useInputMode';
 import { PublicFooter, PublicNavbar } from '@/modules/navigation';
-import { SeriesDetailDialog } from '@/modules/videos';
+import {
+  FeaturedHeroSlider,
+  HeroSliderSkeleton,
+  mapHeroToHeroItem,
+  mapSeriesToHeroItem,
+} from '@/modules/videos';
 import { useHomeFeedNav } from './hooks/useHomeFeedNav';
 import { homeFeedQueryOptions, type MediaRecentlyAddedEpisode } from './api';
 import type { SeriesItem, CarouselRowData } from './types';
-import { mapHeroToSeriesItem, mapSeriesToSeriesItem } from './mappers';
-import {
-  HomeFeedHeroSkeleton,
-  HomeFeedRowSkeleton,
-} from './components/HomeFeedSkeletons';
+import { HomeFeedRowSkeleton } from './components/HomeFeedSkeletons';
 import { HomeFeedErrorState } from './components/HomeFeedErrorState';
 import { HomeCarouselRow } from './components/HomeCarouselRow';
 import { RecentlyAddedEpisodesRow } from './components/RecentlyAddedEpisodesRow';
-import { HomeHeroSlider } from './components/HomeHeroSlider';
+import { HomeHeroEmpty } from './components/HomeHeroEmpty';
 
 export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
   const navigate = useNavigate();
@@ -27,36 +28,12 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
 
   const heroesList: SeriesItem[] =
     data?.heroes && data.heroes.length > 0
-      ? data.heroes.map(mapHeroToSeriesItem)
+      ? data.heroes.map(mapHeroToHeroItem)
       : data?.hero
-        ? [mapHeroToSeriesItem(data.hero)]
+        ? [mapHeroToHeroItem(data.hero)]
         : [];
 
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [detailOpen, setDetailOpen] = useState(false);
-
-  const heroCount = heroesList.length;
-
-  const nextSlide = useCallback(() => {
-    if (heroCount <= 1) return;
-    setActiveIndex((prev) => (prev + 1) % heroCount);
-  }, [heroCount]);
-
-  const prevSlide = useCallback(() => {
-    if (heroCount <= 1) return;
-    setActiveIndex((prev) => (prev - 1 + heroCount) % heroCount);
-  }, [heroCount]);
-
-  useEffect(() => {
-    if (heroCount <= 1 || isPaused || detailOpen) return;
-    const interval = setInterval(() => {
-      nextSlide();
-    }, 6000);
-    return () => clearInterval(interval);
-  }, [heroCount, isPaused, detailOpen, nextSlide]);
-
-  const currentHero = heroesList[activeIndex] || null;
+  const [currentHero, setCurrentHero] = useState<SeriesItem | null>(null);
 
   const carouselRows: CarouselRowData[] =
     data?.rows
@@ -64,7 +41,7 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
       .map((r, idx) => ({
         id: `row-${idx}-${r.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         title: r.title,
-        items: r.items.map(mapSeriesToSeriesItem),
+        items: r.items.map(mapSeriesToHeroItem),
       })) ?? [];
 
   const recentlyAddedEpisodes: MediaRecentlyAddedEpisode[] =
@@ -82,7 +59,7 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
       <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)] overflow-x-clip font-sans">
         <PublicNavbar />
         <div className="flex-1">
-          <HomeFeedHeroSkeleton />
+          <HeroSliderSkeleton />
           <div className="relative z-30 pb-20 -mt-10 space-y-4">
             <HomeFeedRowSkeleton />
             <HomeFeedRowSkeleton />
@@ -111,20 +88,16 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
       <PublicNavbar />
       <div className="flex-1">
         {/* Hero Banner / Slider Section */}
-        <HomeHeroSlider
+        <FeaturedHeroSlider
           heroes={heroesList}
-          activeIndex={activeIndex}
-          onSelectIndex={setActiveIndex}
-          onPrev={prevSlide}
-          onNext={nextSlide}
-          onPauseChange={setIsPaused}
           isSpatialMode={isSpatialMode}
           focusedRow={focusedRow}
           focusedItem={focusedItem}
+          onActiveHeroChange={setCurrentHero}
+          emptyFallback={<HomeHeroEmpty />}
           onPlay={(seriesId) =>
             navigate({ to: '/watch/$seriesId', params: { seriesId } })
           }
-          onMoreInfo={() => setDetailOpen(true)}
         />
 
         {/* Content Carousel Rows */}
@@ -146,15 +119,6 @@ export function CinematicHome({ genreSlug }: { genreSlug?: string } = {}) {
       </div>
 
       <PublicFooter />
-
-      <SeriesDetailDialog
-        series={currentHero}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        onPlay={(seriesId) =>
-          navigate({ to: '/watch/$seriesId', params: { seriesId } })
-        }
-      />
     </div>
   );
 }

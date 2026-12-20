@@ -1,8 +1,7 @@
-import { useState } from 'react';
-import { Play, ChevronLeft, ChevronRight, Sparkles, Star } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Play, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { ChunkyButton } from '@/components/ui/chunky-button';
-import { ChunkyCard } from '@/components/ui/chunky-card';
-import type { SeriesItem } from '../types';
+import type { HeroItem } from './types';
 
 function HeroTitle({
   title,
@@ -38,7 +37,7 @@ function PaginationDots({
   activeIndex,
   onSelect,
 }: {
-  heroes: SeriesItem[];
+  heroes: HeroItem[];
   activeIndex: number;
   onSelect: (idx: number) => void;
 }) {
@@ -60,7 +59,7 @@ function PaginationDots({
   );
 }
 
-export function HomeHeroSlider({
+export function HeroSliderView({
   heroes,
   activeIndex,
   onSelectIndex,
@@ -72,8 +71,9 @@ export function HomeHeroSlider({
   focusedItem,
   onPlay,
   onMoreInfo,
+  emptyFallback,
 }: {
-  heroes: SeriesItem[];
+  heroes: HeroItem[];
   activeIndex: number;
   onSelectIndex: (idx: number) => void;
   onPrev: () => void;
@@ -84,28 +84,12 @@ export function HomeHeroSlider({
   focusedItem: number;
   onPlay: (seriesId: string) => void;
   onMoreInfo: () => void;
+  emptyFallback: ReactNode;
 }) {
   const currentHero = heroes[activeIndex] || null;
   const heroCount = heroes.length;
 
-  if (!currentHero) {
-    return (
-      <div
-        data-testid="hero-empty"
-        className="relative h-[40vh] min-h-[300px] w-full bg-[var(--bg)] flex items-center justify-center text-center p-8"
-      >
-        <ChunkyCard className="p-8 space-y-3 max-w-md">
-          <Sparkles className="w-8 h-8 text-[var(--muted)] mx-auto" />
-          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
-            No Featured Series Available
-          </h2>
-          <p className="text-sm text-[var(--muted)] max-w-md">
-            Check back soon for new anime releases and home feed updates.
-          </p>
-        </ChunkyCard>
-      </div>
-    );
-  }
+  if (!currentHero) return <>{emptyFallback}</>;
 
   return (
     <div
