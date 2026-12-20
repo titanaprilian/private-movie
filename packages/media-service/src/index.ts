@@ -223,6 +223,9 @@ export type {
   EpisodeOrderUpdateInput,
   EpisodeListParams,
   EpisodeListResult,
+  RecentEpisodeItem,
+  RecentEpisodesParams,
+  RecentEpisodesResult,
   EpisodeRepositoryOptions,
   EpisodeRepository,
 } from "./internal/episodes/repository";

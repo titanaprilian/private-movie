@@ -85,6 +85,29 @@ export type MediaRecentlyAddedEpisode = {
   videoSources: MediaVideoSource[];
 };
 
+export type MediaRecentEpisodeItem = MediaRecentlyAddedEpisode & {
+  airDate: string | null;
+};
+
+export type RecentEpisodesQuery = {
+  genre?: string;
+  page?: number;
+  limit?: number;
+  sourceTypes?: string | string[];
+};
+
+export type RecentEpisodesResponseData = {
+  episodes: MediaRecentEpisodeItem[];
+  meta: {
+    total: number;
+    page: number;
+    limit: number;
+  };
+};
+
+export type RecentEpisodesResponse =
+  MediaSuccessEnvelope<RecentEpisodesResponseData>;
+
 export type MediaVideoSource = {
   id: string;
   episodeId: string;

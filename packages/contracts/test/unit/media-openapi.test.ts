@@ -21,6 +21,9 @@ describe("MVP public media OpenAPI contract", () => {
     expect(MVP_MEDIA_OPENAPI.paths["/api/series/{id}"].get.operationId).toBe(
       "getSeriesById",
     );
+    expect(
+      MVP_MEDIA_OPENAPI.paths["/api/episodes/recent"].get.operationId,
+    ).toBe("getRecentEpisodes");
   });
 
   it("includes the shared success and error envelope schemas", () => {
@@ -30,6 +33,7 @@ describe("MVP public media OpenAPI contract", () => {
     expect(schemas.ErrorResponse).toBeDefined();
     expect(schemas.HomeFeedSuccessResponse).toBeDefined();
     expect(schemas.SeriesDetailsSuccessResponse).toBeDefined();
+    expect(schemas.RecentEpisodesSuccessResponse).toBeDefined();
   });
 
   it("stays in sync with the committed publishable artifact", () => {
