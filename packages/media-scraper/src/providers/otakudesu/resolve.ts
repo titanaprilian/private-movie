@@ -4,7 +4,13 @@ import type { ParsedMirrorPayload } from "./parse";
 
 export type ResolvedMirror = { url: string; label: string };
 
-const AJAX_BASE_URL = "https://otakudesu.blog/wp-admin/admin-ajax.php";
+export const DEFAULT_OTAKUDESU_BASE_URL = "https://otakudesu.show";
+
+const AJAX_BASE_URL = `${DEFAULT_OTAKUDESU_BASE_URL}/wp-admin/admin-ajax.php`;
+
+export function deriveAjaxUrl(episodeUrl: string): string {
+  return new URL("/wp-admin/admin-ajax.php", episodeUrl).toString();
+}
 
 export interface ResolveInput {
   payloads: ParsedMirrorPayload[];

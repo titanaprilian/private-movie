@@ -343,5 +343,47 @@ describe("OtakudesuProvider episode operations", () => {
       expect(browserCalled).toBe(false);
       expect(sources.some((s) => s.type === "direct")).toBe(true);
     });
+
+    it("POSTs nonce and mirror requests to the episode URL origin", async () => {
+      for (const episodeUrl of [
+        "https://otakudesu.show/episode/sample-b/",
+        "https://new-brand-mirror.example.net/episode/sample-b/",
+      ]) {
+        const expectedAjaxUrl = new URL(
+          "/wp-admin/admin-ajax.php",
+          episodeUrl,
+        ).toString();
+        const postedUrls: string[] = [];
+
+        const trackingFetch: FetchFn = {
+          async get(url) {
+            if (url === episodeUrl) return sampleBHtml;
+            if (url.startsWith(DESUSTREAM_IFRAME_BASE)) {
+              return sampleDirectVideoHtml;
+            }
+            throw new Error(`Unexpected url: ${url}`);
+          },
+          async post(url, body) {
+            postedUrls.push(url);
+            const params = new URLSearchParams(body);
+            if (params.get("action") === NONCE_ACTION) {
+              return JSON.stringify({ data: "fake-nonce" });
+            }
+            if (params.get("action") === MIRROR_ACTION) {
+              const html = `<div id="pembed"><iframe src="${DESUSTREAM_IFRAME_BASE}1" frameborder="0"></iframe></div>`;
+              return JSON.stringify({
+                data: Buffer.from(html).toString("base64"),
+              });
+            }
+            throw new Error("unknown");
+          },
+        };
+
+        await provider.resolveVideoSources(episodeUrl, trackingFetch);
+
+        expect(postedUrls.length).toBeGreaterThan(1);
+        expect(postedUrls.every((u) => u === expectedAjaxUrl)).toBe(true);
+      }
+    });
   });
 });

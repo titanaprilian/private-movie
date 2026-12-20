@@ -1,6 +1,7 @@
 import * as cheerio from "cheerio";
 import type { CheerioAPI } from "cheerio";
 import { EpisodeMissingFieldsError, EpisodeParseError } from "../../errors";
+import { DEFAULT_OTAKUDESU_BASE_URL } from "./resolve";
 import type {
   ScrapedDownloadHost,
   ScrapedDownloadLink,
@@ -106,7 +107,10 @@ export function extractQualityFromLabel(label: string): string | null {
   return match ? match[1].toLowerCase() : null;
 }
 
-export function extractDirectVideoSources(html: string): ParsedVideoSource[] {
+export function extractDirectVideoSources(
+  html: string,
+  baseUrl: string = DEFAULT_OTAKUDESU_BASE_URL,
+): ParsedVideoSource[] {
   const load = cheerio.load(html, null, false);
   const sources: ParsedVideoSource[] = [];
 
@@ -123,7 +127,7 @@ export function extractDirectVideoSources(html: string): ParsedVideoSource[] {
     if (match && match[1]) {
       const src = match[1];
       try {
-        const urlObj = new URL(src, "https://otakudesu.blog");
+        const urlObj = new URL(src, baseUrl);
         const pathname = urlObj.pathname;
         const extIndex = pathname.toLowerCase().lastIndexOf(".mp4");
         if (extIndex !== -1 && pathname.toLowerCase().endsWith(".mp4")) {
@@ -158,7 +162,7 @@ export function extractDirectVideoSources(html: string): ParsedVideoSource[] {
     if (sources.some((s) => s.url === src)) return;
 
     try {
-      const urlObj = new URL(src, "https://otakudesu.blog");
+      const urlObj = new URL(src, baseUrl);
       const pathname = urlObj.pathname;
       if (!pathname.toLowerCase().endsWith(".mp4")) return;
 

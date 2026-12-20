@@ -36,4 +36,48 @@ describe("MediaScraper Registry", () => {
     );
     expect(scraper.getProviderForUrl("https://other.com/item")).toBeNull();
   });
+
+  it("looks up providers by explicit name case-insensitively", () => {
+    const scraper = new MediaScraper([dummyProvider]);
+    expect(scraper.getProviderByName("dummy")).toBe(dummyProvider);
+    expect(scraper.getProviderByName("DUMMY")).toBe(dummyProvider);
+    expect(scraper.getProviderByName("missing")).toBeNull();
+
+    MediaScraper.registerProvider(dummyProvider);
+    expect(MediaScraper.getProviderByName("dummy")).toBe(dummyProvider);
+  });
+
+  it("resolves providers by custom configured hostnames and subdomains", () => {
+    const scraper = new MediaScraper([dummyProvider]);
+    scraper.registerHostname("rebranded-host.org", "dummy");
+
+    expect(
+      scraper.getProviderForUrl("https://rebranded-host.org/episode/1"),
+    ).toBe(dummyProvider);
+    expect(
+      scraper.getProviderForUrl("https://www.rebranded-host.org/episode/1"),
+    ).toBe(dummyProvider);
+    expect(
+      scraper.getProviderForUrl("https://not-rebranded-host.org/episode/1"),
+    ).toBeNull();
+
+    // Also supports passing full URLs to registerHostname
+    scraper.registerHostname("https://Another-Mirror.NET/path/", "dummy");
+    expect(
+      scraper.getProviderForUrl("https://another-mirror.net/watch/2"),
+    ).toBe(dummyProvider);
+  });
+
+  it("prefers explicit providerName in getProviderForUrl when provided", () => {
+    const scraper = new MediaScraper([dummyProvider]);
+    expect(
+      scraper.getProviderForUrl("https://completely-new.invalid/ep/1", "dummy"),
+    ).toBe(dummyProvider);
+    expect(
+      scraper.getProviderForUrl(
+        "https://example.com/ep/1",
+        "nonexistent-provider",
+      ),
+    ).toBe(dummyProvider);
+  });
 });
