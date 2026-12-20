@@ -129,6 +129,8 @@ export interface HomeFeedHero extends SeriesWithMetadata {
 
 export interface HomeFeedRow {
   title: string;
+  genreSlug?: string;
+  filter?: "all" | "ongoing";
   items: SeriesWithMetadata[];
 }
 
