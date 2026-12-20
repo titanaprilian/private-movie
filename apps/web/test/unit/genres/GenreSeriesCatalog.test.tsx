@@ -202,7 +202,9 @@ describe('GenreSeriesCatalog', () => {
     });
 
     await screen.findByText('Series s-1');
-    expect(screen.queryByText('Recently Added')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: 'Recently Added' })
+    ).toBeInTheDocument();
     expect(screen.queryByText('Top Rated')).not.toBeInTheDocument();
     expect(
       screen.queryByText(/recently added episodes/i)

@@ -1,5 +1,6 @@
 import { ChunkyCard } from '@/components/ui/chunky-card';
 import { ChunkyTooltip } from '@/components/ui/chunky-tooltip';
+import { cn } from '@/lib/utils';
 import type { RecentEpisodeCardProps } from '../../types';
 export type { RecentEpisodeCardProps } from '../../types';
 
@@ -10,6 +11,8 @@ export function RecentEpisodeCard({
   seriesTitle,
   thumbnailUrl,
   badgeLabel,
+  airDateLabel,
+  className,
   onSelect,
 }: RecentEpisodeCardProps) {
   return (
@@ -18,7 +21,10 @@ export function RecentEpisodeCard({
       data-episode-id={episodeId}
       onClick={() => onSelect?.({ episodeId, seriesId })}
       interactive
-      className="w-72 shrink-0 overflow-hidden hover:-translate-y-1 hover:border-[var(--border-strong)] cursor-pointer group relative snap-start"
+      className={cn(
+        'w-72 shrink-0 overflow-hidden hover:-translate-y-1 hover:border-[var(--border-strong)] cursor-pointer group relative snap-start',
+        className
+      )}
     >
       <div
         data-testid="episode-thumbnail"
@@ -48,14 +54,24 @@ export function RecentEpisodeCard({
             {title}
           </h3>
         </ChunkyTooltip>
-        <ChunkyTooltip content={seriesTitle}>
-          <p
-            data-testid="episode-series-title"
-            className="text-xs font-sans text-[var(--muted)] truncate"
-          >
-            {seriesTitle}
-          </p>
-        </ChunkyTooltip>
+        <div className="flex items-center justify-between gap-2">
+          <ChunkyTooltip content={seriesTitle}>
+            <p
+              data-testid="episode-series-title"
+              className="min-w-0 text-xs font-sans text-[var(--muted)] truncate"
+            >
+              {seriesTitle}
+            </p>
+          </ChunkyTooltip>
+          {airDateLabel && (
+            <span
+              data-testid="episode-air-date"
+              className="shrink-0 text-[11px] font-sans font-semibold text-[var(--muted)]"
+            >
+              {airDateLabel}
+            </span>
+          )}
+        </div>
       </div>
     </ChunkyCard>
   );

@@ -2,8 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import {
+  episodeBadge,
+  fetchRecentEpisodes,
   fetchSeries,
+  RecentEpisodeCard,
+  resolveEpisodeThumbnail,
   SeriesPosterCard,
+  type MediaRecentEpisodeItem,
   type SeriesItem,
 } from '@/modules/videos';
 import { PublicFooter, PublicNavbar } from '@/modules/navigation';
@@ -27,6 +32,13 @@ export { GENRE_CATALOG_PAGE_LIMIT };
 
 type CatalogSeriesItem = SeriesItem & { rating?: string | null };
 
+const airDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
 function formatRating(rating?: string | null): string | undefined {
   if (rating == null || rating === '') return undefined;
   const parsed = Number(rating);
@@ -34,45 +46,175 @@ function formatRating(rating?: string | null): string | undefined {
   return parsed.toFixed(1);
 }
 
-export function GenreSeriesCatalog({
+function formatAirDate(airDate?: string | null): string | undefined {
+  if (!airDate) return undefined;
+  const date = new Date(airDate);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return airDateFormatter.format(date);
+}
+
+function getSubtitle(filter: GenreCatalogFilter): string {
+  if (filter === 'ongoing') return 'Currently airing series in this genre.';
+  if (filter === 'recent') return 'Recently added episodes in this genre.';
+  return 'Browse every series in this genre.';
+}
+
+function getEmptyMessage(
+  filter: GenreCatalogFilter,
+  genreName: string
+): string {
+  if (filter === 'ongoing') return `No ongoing series found in ${genreName}.`;
+  if (filter === 'recent') return `No recent episodes found in ${genreName}.`;
+  return `No series found in ${genreName}.`;
+}
+
+function CatalogGridSkeleton({
+  isRecent,
+  count,
+  compact = false,
+  className = 'mt-6',
+}: {
+  isRecent: boolean;
+  count: number;
+  compact?: boolean;
+  className?: string;
+}) {
+  if (isRecent) {
+    return (
+      <div
+        className={`${className} grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4`}
+      >
+        {Array.from({ length: count }).map((_, index) => (
+          <div
+            key={index}
+            data-testid="episode-card-skeleton"
+            className="overflow-hidden rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)]"
+          >
+            <ChunkySkeleton className="aspect-video w-full rounded-2xl border-0" />
+            <div className={compact ? 'p-3' : 'space-y-2 p-3'}>
+              <ChunkySkeleton className="h-4 w-3/4 rounded-2xl" />
+              {!compact && <ChunkySkeleton className="h-3 w-1/2 rounded-2xl" />}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={`${className} grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4`}
+    >
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          data-testid="series-card-skeleton"
+          className="overflow-hidden rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)]"
+        >
+          <ChunkySkeleton className="aspect-[2/3] w-full rounded-2xl border-0" />
+          <div className={compact ? 'p-3' : 'space-y-2 p-3'}>
+            <ChunkySkeleton className="h-4 w-3/4 rounded-2xl" />
+            {!compact && <ChunkySkeleton className="h-3 w-1/2 rounded-2xl" />}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function RecentEpisodesGrid({
+  items,
+  onSelect,
+}: {
+  items: MediaRecentEpisodeItem[];
+  onSelect: (args: { episodeId: string; seriesId: string }) => void;
+}) {
+  return (
+    <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      {items.map((ep) => (
+        <RecentEpisodeCard
+          key={ep.id}
+          episodeId={ep.id}
+          seriesId={ep.series.id}
+          title={ep.title}
+          seriesTitle={ep.series.title}
+          thumbnailUrl={resolveEpisodeThumbnail(ep)}
+          badgeLabel={episodeBadge(ep.season.seasonNumber, ep.order)}
+          airDateLabel={formatAirDate(ep.airDate)}
+          className="w-full"
+          onSelect={onSelect}
+        />
+      ))}
+    </div>
+  );
+}
+
+function SeriesCatalogGrid({
+  items,
+  onSelect,
+}: {
+  items: CatalogSeriesItem[];
+  onSelect: (seriesId: string) => void;
+}) {
+  return (
+    <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
+      {items.map((item) => (
+        <div
+          key={item.id}
+          className="min-w-0 [&>[data-testid='series-card']]:w-full"
+        >
+          <SeriesPosterCard
+            seriesId={item.id}
+            title={item.title}
+            posterUrl={
+              item.posterUrl ||
+              'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=80&w=800&auto=format&fit=crop'
+            }
+            type={item.type ?? 'tv'}
+            seasonsCount={
+              typeof (item as { seasonsCount?: number | null }).seasonsCount ===
+              'number'
+                ? (item as { seasonsCount?: number | null }).seasonsCount
+                : undefined
+            }
+            rating={formatRating(item.rating)}
+            onSelect={onSelect}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function getErrorMessage(isRecent: boolean): string {
+  return isRecent
+    ? 'Failed to load recent episodes. Please try again.'
+    : 'Failed to load series. Please try again.';
+}
+
+function getNextPageParam(lastPage: {
+  meta: { page: number; limit: number; total: number };
+}) {
+  return lastPage.meta.page * lastPage.meta.limit < lastPage.meta.total
+    ? lastPage.meta.page + 1
+    : undefined;
+}
+
+function useCatalogInfiniteScroll({
   slug,
   filter,
-  onFilterChange,
-}: GenreSeriesCatalogProps) {
-  const navigate = useNavigate();
-  const { data: genres = [] } = useQuery(genresQueryOptions());
-  const genreName =
-    genres.find((genre) => genre.slug === slug)?.name ??
-    formatSlugFallback(slug);
-
-  const {
-    data,
-    isPending,
-    isError,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useInfiniteQuery({
-    queryKey: ['series', 'infinite', { genre: slug, filter }],
-    queryFn: ({ pageParam = 1 }) =>
-      fetchSeries({
-        genre: slug,
-        filter,
-        page: pageParam,
-        limit: GENRE_CATALOG_PAGE_LIMIT,
-      }),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) =>
-      lastPage.meta.page * lastPage.meta.limit < lastPage.meta.total
-        ? lastPage.meta.page + 1
-        : undefined,
-  });
-
-  // NOTE: TanStack Query v5 types `isFetchNextPageError` as literal `false`
-  // on every infinite-query result variant, so it cannot be used for
-  // narrowing. Track incremental page failures in local state instead.
+  fetchNextPage,
+  hasNextPage,
+  isFetchingNextPage,
+}: {
+  slug: string;
+  filter: GenreCatalogFilter;
+  fetchNextPage: () => Promise<{ isError: boolean }>;
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+}) {
   const [isNextPageError, setIsNextPageError] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsNextPageError(false);
@@ -80,9 +222,6 @@ export function GenreSeriesCatalog({
 
   const handleFetchNextPage = useCallback(() => {
     setIsNextPageError(false);
-    // `fetchNextPage()` resolves (rather than rejects) with the latest
-    // observer result unless `throwOnError` is set, so inspect the resolved
-    // result for the failure and handle rejection as a fallback.
     void fetchNextPage().then(
       (result) => {
         if (result.isError) {
@@ -94,8 +233,6 @@ export function GenreSeriesCatalog({
       }
     );
   }, [fetchNextPage]);
-
-  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
@@ -114,10 +251,81 @@ export function GenreSeriesCatalog({
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, isNextPageError, handleFetchNextPage]);
 
-  const pages = data?.pages ?? [];
-  const items = pages.flatMap((page) => page.series as CatalogSeriesItem[]);
-  const total = pages[0]?.meta.total ?? 0;
-  const hasLoadedPages = items.length > 0;
+  return { sentinelRef, isNextPageError, handleFetchNextPage };
+}
+
+export function GenreSeriesCatalog({
+  slug,
+  filter,
+  onFilterChange,
+}: GenreSeriesCatalogProps) {
+  const navigate = useNavigate();
+  const isRecentTab = filter === 'recent';
+  const { data: genres = [] } = useQuery(genresQueryOptions());
+  const genreName =
+    genres.find((genre) => genre.slug === slug)?.name ??
+    formatSlugFallback(slug);
+
+  const seriesQuery = useInfiniteQuery({
+    queryKey: ['series', 'infinite', { genre: slug, filter }],
+    queryFn: ({ pageParam = 1 }) =>
+      fetchSeries({
+        genre: slug,
+        filter: filter === 'ongoing' ? 'ongoing' : 'all',
+        page: pageParam,
+        limit: GENRE_CATALOG_PAGE_LIMIT,
+      }),
+    initialPageParam: 1,
+    getNextPageParam,
+    enabled: !isRecentTab,
+  });
+
+  const recentQuery = useInfiniteQuery({
+    queryKey: ['episodes', 'recent', 'infinite', { genre: slug }],
+    queryFn: ({ pageParam = 1 }) =>
+      fetchRecentEpisodes({
+        genre: slug,
+        page: pageParam,
+        limit: GENRE_CATALOG_PAGE_LIMIT,
+      }),
+    initialPageParam: 1,
+    getNextPageParam,
+    enabled: isRecentTab,
+  });
+
+  const activeQuery = isRecentTab ? recentQuery : seriesQuery;
+  const {
+    isPending,
+    isError,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = activeQuery;
+
+  const { sentinelRef, isNextPageError, handleFetchNextPage } =
+    useCatalogInfiniteScroll({
+      slug,
+      filter,
+      fetchNextPage,
+      hasNextPage,
+      isFetchingNextPage,
+    });
+
+  const seriesPages = seriesQuery.data?.pages ?? [];
+  const seriesItems = seriesPages.flatMap(
+    (page) => page.series as CatalogSeriesItem[]
+  );
+  const recentPages = recentQuery.data?.pages ?? [];
+  const recentItems = recentPages.flatMap(
+    (page) => page.episodes as MediaRecentEpisodeItem[]
+  );
+  const total = isRecentTab
+    ? (recentPages[0]?.meta.total ?? 0)
+    : (seriesPages[0]?.meta.total ?? 0);
+  const hasLoadedPages = isRecentTab
+    ? recentItems.length > 0
+    : seriesItems.length > 0;
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
@@ -127,9 +335,7 @@ export function GenreSeriesCatalog({
           {genreName}
         </h1>
         <p className="mt-1 text-sm font-sans font-semibold text-[var(--muted)]">
-          {filter === 'ongoing'
-            ? 'Currently airing series in this genre.'
-            : 'Browse every series in this genre.'}
+          {getSubtitle(filter)}
         </p>
 
         <ChunkyTabs
@@ -144,29 +350,19 @@ export function GenreSeriesCatalog({
           <ChunkyTabsList aria-label="Filter series by status">
             <ChunkyTabsTrigger value="all">All Series</ChunkyTabsTrigger>
             <ChunkyTabsTrigger value="ongoing">Ongoing</ChunkyTabsTrigger>
+            <ChunkyTabsTrigger value="recent">Recently Added</ChunkyTabsTrigger>
           </ChunkyTabsList>
         </ChunkyTabs>
 
         {isPending ? (
-          <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
-            {Array.from({ length: 12 }).map((_, index) => (
-              <div
-                key={index}
-                data-testid="series-card-skeleton"
-                className="overflow-hidden rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)]"
-              >
-                <ChunkySkeleton className="aspect-[2/3] w-full rounded-2xl border-0" />
-                <div className="space-y-2 p-3">
-                  <ChunkySkeleton className="h-4 w-3/4 rounded-2xl" />
-                  <ChunkySkeleton className="h-3 w-1/2 rounded-2xl" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <CatalogGridSkeleton
+            isRecent={isRecentTab}
+            count={isRecentTab ? 10 : 12}
+          />
         ) : isError && !hasLoadedPages ? (
           <ChunkyCard className="mt-6 p-8 text-center">
             <p className="text-sm text-[var(--muted)]">
-              Failed to load series. Please try again.
+              {getErrorMessage(isRecentTab)}
             </p>
             <ChunkyButton
               type="button"
@@ -179,11 +375,9 @@ export function GenreSeriesCatalog({
         ) : total === 0 ? (
           <ChunkyCard className="mt-6 p-8 text-center">
             <p className="text-sm text-[var(--muted)]">
-              {filter === 'ongoing'
-                ? `No ongoing series found in ${genreName}.`
-                : `No series found in ${genreName}.`}
+              {getEmptyMessage(filter, genreName)}
             </p>
-            {filter === 'ongoing' && (
+            {filter !== 'all' && (
               <ChunkyButton
                 type="button"
                 onClick={() => onFilterChange('all')}
@@ -195,35 +389,25 @@ export function GenreSeriesCatalog({
           </ChunkyCard>
         ) : (
           <>
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className="min-w-0 [&>[data-testid='series-card']]:w-full"
-                >
-                  <SeriesPosterCard
-                    seriesId={item.id}
-                    title={item.title}
-                    posterUrl={
-                      item.posterUrl ||
-                      'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?q=80&w=800&auto=format&fit=crop'
-                    }
-                    type={item.type ?? 'tv'}
-                    seasonsCount={
-                      typeof (item as { seasonsCount?: number | null })
-                        .seasonsCount === 'number'
-                        ? (item as { seasonsCount?: number | null })
-                            .seasonsCount
-                        : undefined
-                    }
-                    rating={formatRating(item.rating)}
-                    onSelect={(seriesId) =>
-                      navigate({ to: '/watch/$seriesId', params: { seriesId } })
-                    }
-                  />
-                </div>
-              ))}
-            </div>
+            {isRecentTab ? (
+              <RecentEpisodesGrid
+                items={recentItems}
+                onSelect={({ episodeId, seriesId }) =>
+                  navigate({
+                    to: '/watch/$seriesId',
+                    params: { seriesId },
+                    search: { ep: episodeId },
+                  })
+                }
+              />
+            ) : (
+              <SeriesCatalogGrid
+                items={seriesItems}
+                onSelect={(seriesId) =>
+                  navigate({ to: '/watch/$seriesId', params: { seriesId } })
+                }
+              />
+            )}
 
             <div
               ref={sentinelRef}
@@ -232,20 +416,12 @@ export function GenreSeriesCatalog({
             />
 
             {isFetchingNextPage && (
-              <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-4">
-                {Array.from({ length: 6 }).map((_, index) => (
-                  <div
-                    key={index}
-                    data-testid="series-card-skeleton"
-                    className="overflow-hidden rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)]"
-                  >
-                    <ChunkySkeleton className="aspect-[2/3] w-full rounded-2xl border-0" />
-                    <div className="p-3">
-                      <ChunkySkeleton className="h-4 w-3/4 rounded-2xl" />
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <CatalogGridSkeleton
+                isRecent={isRecentTab}
+                count={isRecentTab ? 5 : 6}
+                compact
+                className="mt-2"
+              />
             )}
 
             {isNextPageError && (

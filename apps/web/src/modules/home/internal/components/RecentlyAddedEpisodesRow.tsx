@@ -1,9 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ChunkyButton } from '@/components/ui/chunky-button';
-import { RecentEpisodeCard } from '@/modules/videos';
+import {
+  RecentEpisodeCard,
+  episodeBadge,
+  resolveEpisodeThumbnail,
+} from '@/modules/videos';
 import { useDragScroll } from '../hooks/useDragScroll';
-import { episodeBadge, resolveEpisodeThumbnail } from '../mappers';
 import type { MediaRecentlyAddedEpisode } from '../api';
 
 export function RecentlyAddedEpisodesRow({

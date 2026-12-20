@@ -193,6 +193,8 @@ export interface RecentEpisodeCardProps {
   seriesTitle: string;
   thumbnailUrl: string;
   badgeLabel: string;
+  airDateLabel?: string;
+  className?: string;
   onSelect?: (args: { episodeId: string; seriesId: string }) => void;
 }
 

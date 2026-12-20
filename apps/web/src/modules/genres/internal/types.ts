@@ -1,7 +1,7 @@
 import type { UseMutateFunction } from '@tanstack/react-query';
 import type { Genre } from './api';
 
-export type GenreCatalogFilter = 'all' | 'ongoing';
+export type GenreCatalogFilter = 'all' | 'ongoing' | 'recent';
 
 export const GENRE_CATALOG_PAGE_LIMIT = 20;
 
