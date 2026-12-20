@@ -53,6 +53,8 @@ export type MediaHomeFeedHero = MediaSeriesMetadata & {
 
 export type MediaHomeFeedRow = {
   title: string;
+  genreSlug?: string;
+  filter?: "all" | "ongoing";
   items: MediaSeriesMetadata[];
 };
 

@@ -310,6 +310,17 @@ export const MVP_MEDIA_OPENAPI = {
         required: ["title", "items"],
         properties: {
           title: { type: "string" },
+          genreSlug: {
+            type: "string",
+            description:
+              "Optional genre slug backing the row for linking to genre views.",
+          },
+          filter: {
+            type: "string",
+            enum: ["all", "ongoing"],
+            description:
+              "Optional status filter backing the row ('all' or 'ongoing').",
+          },
           items: {
             type: "array",
             items: { $ref: "#/components/schemas/SeriesMetadata" },
