@@ -396,6 +396,8 @@ export async function getHomeFeed<
   const rows: HomeFeedRow[] = [
     ...activeBigGenres.map((bigGenre, index) => ({
       title: `Ongoing ${bigGenre.name}`,
+      genreSlug: bigGenre.slug,
+      filter: "ongoing" as const,
       items: (ongoingPerGenreList[index] ?? []).map((s) =>
         enrichedMap.get(s.id)!,
       ),
@@ -405,11 +407,14 @@ export async function getHomeFeed<
       : [
           {
             title: "Ongoing",
+            filter: "ongoing" as const,
             items: fallbackOngoingRows.map((s) => enrichedMap.get(s.id)!),
           },
         ]),
     ...activeBigGenres.map((bigGenre, index) => ({
       title: bigGenre.name,
+      genreSlug: bigGenre.slug,
+      filter: "all" as const,
       items: (bigGenreRowsList[index] ?? []).map((s) => enrichedMap.get(s.id)!),
     })),
   ].filter((row) => row.items.length > 0);

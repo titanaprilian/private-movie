@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { genres, series } from "@repo/db";
 import {
   compareSeasons,
   createSeriesRepositoryInternal,
@@ -152,5 +153,116 @@ describe("createSeriesRepositoryInternal delegation", () => {
     const repo = createSeriesRepositoryInternal(mockDb as never);
     const result = await repo.deleteSeries("series-1");
     expect(result).toEqual(mockRow);
+  });
+});
+
+function createHomeFeedMockDb(params: {
+  bigGenres: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    isBigGenre: boolean;
+    displayOrder: number;
+  }>;
+  seriesQueue: Array<Array<Record<string, unknown>>>;
+}) {
+  let seriesCall = 0;
+
+  const makeChain = (rows: Array<Record<string, unknown>>) => {
+    const chain: Record<string, unknown> = {};
+    const promise = Promise.resolve(rows);
+    chain.where = () => chain;
+    chain.innerJoin = () => chain;
+    chain.groupBy = () => chain;
+    chain.orderBy = () => chain;
+    chain.limit = () => promise;
+    chain.then = promise.then.bind(promise);
+    chain.catch = promise.catch.bind(promise);
+    chain.finally = promise.finally.bind(promise);
+    return chain;
+  };
+
+  return {
+    select: vi.fn(() => ({
+      from: (table: unknown) => {
+        if (table === genres) {
+          return makeChain(params.bigGenres);
+        }
+        if (table === series) {
+          const rows = params.seriesQueue[seriesCall++] ?? [];
+          return makeChain(rows);
+        }
+        return makeChain([]);
+      },
+    })),
+  };
+}
+
+describe("getHomeFeed row metadata", () => {
+  it("populates genreSlug and filter for ongoing genre and genre rows", async () => {
+    const s1 = { id: "s1", title: "Drama A", type: "tv" };
+    const s2 = { id: "s2", title: "Drama B", type: "tv" };
+
+    const mockDb = createHomeFeedMockDb({
+      bigGenres: [
+        {
+          id: "g1",
+          name: "Korean Drama",
+          slug: "korean-drama",
+          isBigGenre: true,
+          displayOrder: 1,
+        },
+      ],
+      seriesQueue: [[s1], [s1], [s2], []],
+    });
+
+    const repo = createSeriesRepositoryInternal(mockDb as never);
+    const feed = await repo.getHomeFeed();
+
+    expect(feed.rows).toHaveLength(2);
+    expect(feed.rows[0]).toMatchObject({
+      title: "Ongoing Korean Drama",
+      genreSlug: "korean-drama",
+      filter: "ongoing",
+    });
+    expect(feed.rows[1]).toMatchObject({
+      title: "Korean Drama",
+      genreSlug: "korean-drama",
+      filter: "all",
+    });
+  });
+
+  it("populates filter without genreSlug for the fallback Ongoing row", async () => {
+    const s1 = { id: "s1", title: "Ongoing Fallback", type: "tv" };
+    const s2 = { id: "s2", title: "Anime Show", type: "tv" };
+
+    const mockDb = createHomeFeedMockDb({
+      bigGenres: [
+        {
+          id: "g1",
+          name: "Anime",
+          slug: "anime",
+          isBigGenre: true,
+          displayOrder: 1,
+        },
+      ],
+      seriesQueue: [[s1], [], [s2], [], [s1], []],
+    });
+
+    const repo = createSeriesRepositoryInternal(mockDb as never);
+    const feed = await repo.getHomeFeed();
+
+    expect(feed.rows).toHaveLength(2);
+    expect(feed.rows[0]).toMatchObject({
+      title: "Ongoing",
+      filter: "ongoing",
+    });
+    expect(feed.rows[0]?.genreSlug).toBeUndefined();
+    expect("genreSlug" in (feed.rows[0] ?? {})).toBe(false);
+    expect(feed.rows[1]).toMatchObject({
+      title: "Anime",
+      genreSlug: "anime",
+      filter: "all",
+    });
   });
 });
