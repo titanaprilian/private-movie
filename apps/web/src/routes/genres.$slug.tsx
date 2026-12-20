@@ -21,7 +21,7 @@ function GenreCatalogPage() {
   const navigate = Route.useNavigate();
 
   const handleFilterChange = (next: GenreCatalogFilter) => {
-    navigate({ search: { filter: next }, replace: true });
+    navigate({ search: { filter: next }, replace: true, resetScroll: false });
   };
 
   return (

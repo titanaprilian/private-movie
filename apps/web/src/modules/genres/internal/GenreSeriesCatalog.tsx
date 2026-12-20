@@ -295,6 +295,35 @@ function useCatalogInfiniteScroll({
   return { sentinelRef, isNextPageError, handleFetchNextPage };
 }
 
+function useTabTransitionSkeleton(
+  transitionKey: string,
+  {
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+  }: {
+    isPending: boolean;
+    isFetching: boolean;
+    isFetchingNextPage: boolean;
+  }
+): boolean {
+  const [prevTransitionKey, setPrevTransitionKey] = useState(transitionKey);
+  const [isTabRefetching, setIsTabRefetching] = useState(false);
+
+  if (transitionKey !== prevTransitionKey) {
+    setPrevTransitionKey(transitionKey);
+    setIsTabRefetching(true);
+  }
+
+  useEffect(() => {
+    if (isTabRefetching && !isFetching) {
+      setIsTabRefetching(false);
+    }
+  }, [isTabRefetching, isFetching]);
+
+  return isPending || (isTabRefetching && isFetching && !isFetchingNextPage);
+}
+
 export function GenreSeriesCatalog({
   slug,
   filter,
@@ -339,12 +368,19 @@ export function GenreSeriesCatalog({
   const activeQuery = isRecentTab ? recentQuery : seriesQuery;
   const {
     isPending,
+    isFetching,
     isError,
     refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = activeQuery;
+
+  const showSkeleton = useTabTransitionSkeleton(`${slug}:${filter}`, {
+    isPending,
+    isFetching,
+    isFetchingNextPage,
+  });
 
   const { sentinelRef, isNextPageError, handleFetchNextPage } =
     useCatalogInfiniteScroll({
@@ -406,89 +442,91 @@ export function GenreSeriesCatalog({
           </ChunkyTabsList>
         </ChunkyTabs>
 
-        {isPending ? (
-          <CatalogGridSkeleton
-            isRecent={isRecentTab}
-            count={isRecentTab ? 10 : 12}
-          />
-        ) : isError && !hasLoadedPages ? (
-          <ChunkyCard className="mt-6 p-8 text-center">
-            <p className="text-sm text-[var(--muted)]">
-              {getErrorMessage(isRecentTab)}
-            </p>
-            <ChunkyButton
-              type="button"
-              onClick={() => void refetch()}
-              className="mt-4"
-            >
-              Retry
-            </ChunkyButton>
-          </ChunkyCard>
-        ) : total === 0 ? (
-          <ChunkyCard className="mt-6 p-8 text-center">
-            <p className="text-sm text-[var(--muted)]">
-              {getEmptyMessage(filter, genreName)}
-            </p>
-            {filter !== 'all' && (
+        <div className="min-h-[60vh]">
+          {showSkeleton ? (
+            <CatalogGridSkeleton
+              isRecent={isRecentTab}
+              count={isRecentTab ? 10 : 12}
+            />
+          ) : isError && !hasLoadedPages ? (
+            <ChunkyCard className="mt-6 p-8 text-center">
+              <p className="text-sm text-[var(--muted)]">
+                {getErrorMessage(isRecentTab)}
+              </p>
               <ChunkyButton
                 type="button"
-                onClick={() => onFilterChange('all')}
+                onClick={() => void refetch()}
                 className="mt-4"
               >
-                Show All Series
+                Retry
               </ChunkyButton>
-            )}
-          </ChunkyCard>
-        ) : (
-          <>
-            {isRecentTab ? (
-              <RecentEpisodesGrid
-                items={recentItems}
-                onSelect={({ episodeId, seriesId }) =>
-                  navigate({
-                    to: '/watch/$seriesId',
-                    params: { seriesId },
-                    search: { ep: episodeId },
-                  })
-                }
-              />
-            ) : (
-              <SeriesCatalogGrid
-                items={seriesItems}
-                onSelect={(seriesId) =>
-                  navigate({ to: '/watch/$seriesId', params: { seriesId } })
-                }
-              />
-            )}
-
-            <div
-              ref={sentinelRef}
-              data-testid="infinite-sentinel"
-              className="h-4 w-full"
-            />
-
-            {isFetchingNextPage && (
-              <CatalogGridSkeleton
-                isRecent={isRecentTab}
-                count={isRecentTab ? 5 : 6}
-                compact
-                className="mt-2"
-              />
-            )}
-
-            {isNextPageError && (
-              <div className="mt-4 text-center">
+            </ChunkyCard>
+          ) : total === 0 ? (
+            <ChunkyCard className="mt-6 p-8 text-center">
+              <p className="text-sm text-[var(--muted)]">
+                {getEmptyMessage(filter, genreName)}
+              </p>
+              {filter !== 'all' && (
                 <ChunkyButton
                   type="button"
-                  variant="outline"
-                  onClick={handleFetchNextPage}
+                  onClick={() => onFilterChange('all')}
+                  className="mt-4"
                 >
-                  Retry
+                  Show All Series
                 </ChunkyButton>
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </ChunkyCard>
+          ) : (
+            <>
+              {isRecentTab ? (
+                <RecentEpisodesGrid
+                  items={recentItems}
+                  onSelect={({ episodeId, seriesId }) =>
+                    navigate({
+                      to: '/watch/$seriesId',
+                      params: { seriesId },
+                      search: { ep: episodeId },
+                    })
+                  }
+                />
+              ) : (
+                <SeriesCatalogGrid
+                  items={seriesItems}
+                  onSelect={(seriesId) =>
+                    navigate({ to: '/watch/$seriesId', params: { seriesId } })
+                  }
+                />
+              )}
+
+              <div
+                ref={sentinelRef}
+                data-testid="infinite-sentinel"
+                className="h-4 w-full"
+              />
+
+              {isFetchingNextPage && (
+                <CatalogGridSkeleton
+                  isRecent={isRecentTab}
+                  count={isRecentTab ? 5 : 6}
+                  compact
+                  className="mt-2"
+                />
+              )}
+
+              {isNextPageError && (
+                <div className="mt-4 text-center">
+                  <ChunkyButton
+                    type="button"
+                    variant="outline"
+                    onClick={handleFetchNextPage}
+                  >
+                    Retry
+                  </ChunkyButton>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </div>
       <PublicFooter />
     </div>

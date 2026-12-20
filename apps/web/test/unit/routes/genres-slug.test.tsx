@@ -6,6 +6,7 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { act } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
 import { routeTree } from '@/routeTree.gen';
 import { setAccessToken } from '@/lib/api';
 
@@ -798,5 +799,232 @@ describe('Genre catalog route (/genres/$slug)', () => {
       expect(screen.queryByTestId('hero-slider')).not.toBeInTheDocument();
     });
     expect(heading.parentElement).toHaveClass('pt-24');
+  });
+
+  it('navigates with resetScroll: false when switching filter tabs', async () => {
+    installFetchMock(
+      (req) =>
+        req.filter === 'ongoing'
+          ? makePage(
+              [makeSeries('s-ongoing', { title: 'Ongoing Hit' })],
+              1,
+              20,
+              1
+            )
+          : makePage([makeSeries('s-1', { title: 'Catalog Hit' })], 1, 20, 1),
+      () =>
+        makeRecentPage(
+          [makeRecentEpisode('ep-1', { title: 'Recent Hit' })],
+          1,
+          20,
+          1
+        )
+    );
+    const router = buildRouter('/genres/korean-drama');
+    const navigateSpy = vi.spyOn(router, 'navigate');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    await screen.findByText('Catalog Hit');
+    navigateSpy.mockClear();
+
+    await user.click(screen.getByRole('tab', { name: 'Ongoing' }));
+    await waitFor(() => {
+      expect(navigateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: { filter: 'ongoing' },
+          replace: true,
+          resetScroll: false,
+        })
+      );
+    });
+
+    navigateSpy.mockClear();
+    await user.click(screen.getByRole('tab', { name: 'Recently Added' }));
+    await waitFor(() => {
+      expect(navigateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: { filter: 'recent' },
+          replace: true,
+          resetScroll: false,
+        })
+      );
+    });
+
+    navigateSpy.mockClear();
+    await user.click(screen.getByRole('tab', { name: 'All Series' }));
+    await waitFor(() => {
+      expect(navigateSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          search: { filter: 'all' },
+          replace: true,
+          resetScroll: false,
+        })
+      );
+    });
+  });
+
+  it('shows CatalogGridSkeleton when switching back to a cached tab while refetching and keeps min-h-[60vh] on results', async () => {
+    let allCalls = 0;
+    let resolveRefetch: ((value: Response) => void) | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.includes('/api/genres')) {
+        return new Response(JSON.stringify(genresPayload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/series/featured')) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/series')) {
+        const parsed = new URL(url, 'http://localhost');
+        const filter = parsed.searchParams.get('filter');
+        if (filter === 'ongoing') {
+          return new Response(
+            JSON.stringify(
+              makePage(
+                [makeSeries('s-ongoing', { title: 'Ongoing Hit' })],
+                1,
+                20,
+                1
+              )
+            ),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        allCalls += 1;
+        if (allCalls === 1) {
+          return new Response(
+            JSON.stringify(
+              makePage([makeSeries('s-1', { title: 'All Hit' })], 1, 20, 1)
+            ),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Promise<Response>((resolve) => {
+          resolveRefetch = resolve;
+        });
+      }
+      return new Response(JSON.stringify({ data: null }), { status: 200 });
+    });
+
+    const router = buildRouter('/genres/korean-drama');
+    const { user } = renderWithProviders(<RouterProvider router={router} />);
+
+    const initialCard = await screen.findByText('All Hit');
+    expect(initialCard.closest('.min-h-\\[60vh\\]')).not.toBeNull();
+
+    await user.click(screen.getByRole('tab', { name: 'Ongoing' }));
+    expect(await screen.findByText('Ongoing Hit')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'All Series' }));
+
+    expect(
+      await screen.findAllByTestId('series-card-skeleton')
+    ).not.toHaveLength(0);
+    expect(screen.queryByText('All Hit')).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveRefetch?.(
+        new Response(
+          JSON.stringify(
+            makePage(
+              [makeSeries('s-1', { title: 'Refreshed All Hit' })],
+              1,
+              20,
+              1
+            )
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    });
+
+    expect(await screen.findByText('Refreshed All Hit')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('series-card-skeleton')
+    ).not.toBeInTheDocument();
+  });
+
+  it('does not flash CatalogGridSkeleton on window-focus refetch', async () => {
+    let seriesCalls = 0;
+    let resolveFocusRefetch: ((value: Response) => void) | undefined;
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url =
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+
+      if (url.includes('/api/genres')) {
+        return new Response(JSON.stringify(genresPayload), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/series/featured')) {
+        return new Response(JSON.stringify({ data: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/api/series')) {
+        seriesCalls += 1;
+        if (seriesCalls === 1) {
+          return new Response(
+            JSON.stringify(
+              makePage([makeSeries('s-1', { title: 'Stable Hit' })], 1, 20, 1)
+            ),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          );
+        }
+        return new Promise<Response>((resolve) => {
+          resolveFocusRefetch = resolve;
+        });
+      }
+      return new Response(JSON.stringify({ data: null }), { status: 200 });
+    });
+
+    const router = buildRouter('/genres/korean-drama');
+    renderWithProviders(<RouterProvider router={router} />);
+
+    expect(await screen.findByText('Stable Hit')).toBeInTheDocument();
+
+    act(() => {
+      focusManager.setFocused(true);
+    });
+
+    await waitFor(() => {
+      expect(seriesCalls).toBe(2);
+    });
+
+    expect(screen.getByText('Stable Hit')).toBeInTheDocument();
+    expect(
+      screen.queryByTestId('series-card-skeleton')
+    ).not.toBeInTheDocument();
+
+    await act(async () => {
+      resolveFocusRefetch?.(
+        new Response(
+          JSON.stringify(
+            makePage([makeSeries('s-1', { title: 'Stable Hit' })], 1, 20, 1)
+          ),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        )
+      );
+    });
   });
 });
