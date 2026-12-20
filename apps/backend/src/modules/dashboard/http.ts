@@ -1,13 +1,29 @@
 import { Elysia } from "elysia";
+import type {
+  ScraperDomainsConfig,
+  TestScraperDomainRequest,
+  TestScraperDomainResult,
+  UpdateScraperDomainsDto,
+} from "@repo/contracts";
 import { adminGuard } from "../../lib/auth";
 import { errorResponse, successResponse } from "../../lib/response";
-import { saveSchedulerConfig, validateSchedulerConfigInput } from "../media";
+import {
+  loadScraperDomains,
+  saveSchedulerConfig,
+  saveScraperDomains,
+  testScraperDomainConnectivity,
+  validateSchedulerConfigInput,
+  validateScraperDomainsInput,
+} from "../media";
 import { createDashboardRepository } from "./internal/repository";
 import { createDashboardService } from "./internal/service";
 import {
   getDashboardRouteSchema,
+  getScraperDomainsRouteSchema,
   runSchedulerRouteSchema,
+  testScraperDomainRouteSchema,
   updateSchedulerConfigRouteSchema,
+  updateScraperDomainsRouteSchema,
   type DashboardRoutesOptions,
 } from "./schemas";
 
@@ -82,5 +98,42 @@ export const dashboardRoutes = (options: DashboardRoutesOptions) => {
         });
       },
       updateSchedulerConfigRouteSchema,
+    )
+    .get(
+      "/admin/scraper-domains",
+      async () => {
+        const domains: ScraperDomainsConfig = await loadScraperDomains(
+          options.db,
+        );
+        return successResponse(domains);
+      },
+      getScraperDomainsRouteSchema,
+    )
+    .patch(
+      "/admin/scraper-domains",
+      async ({ body, set }) => {
+        const validation = validateScraperDomainsInput(
+          body as Record<string, unknown>,
+        );
+        if (!validation.valid) {
+          return errorResponse(set, 400, new Error(validation.message));
+        }
+        const saved: ScraperDomainsConfig = await saveScraperDomains(
+          options.db,
+          validation.normalized as UpdateScraperDomainsDto,
+        );
+        return successResponse(saved);
+      },
+      updateScraperDomainsRouteSchema,
+    )
+    .post(
+      "/admin/scraper-domains/test",
+      async ({ body }) => {
+        const input = body as TestScraperDomainRequest;
+        const result: TestScraperDomainResult =
+          await testScraperDomainConnectivity(input.baseUrl);
+        return successResponse(result);
+      },
+      testScraperDomainRouteSchema,
     );
 };

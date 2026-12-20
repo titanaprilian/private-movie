@@ -32,10 +32,10 @@ describe("POST /seasons/:id/scrape-ongoing", () => {
     app = await buildApp({
       fetchHtml: {
         get: async (url) => {
-          if (url.includes("otakudesu.blog/anime/grand-blue-s3-sub-indo")) {
+          if (url.includes("otakudesu.show/anime/grand-blue-s3-sub-indo")) {
             return sampleOneSeasonHtml;
           }
-          if (url.includes("otakudesu.blog/episode")) {
+          if (url.includes("otakudesu.show/episode")) {
             return sampleEpisodeHtml;
           }
           return sampleOneSeasonHtml;
